@@ -281,35 +281,10 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     SoftKeyboard majorSkb = null;
     SkbPool skbPool = SkbPool.getInstance();
 
-    switch (mSkbLayout) {
-      case R.xml.skb_qwerty:
-        majorSkb =
-            skbPool.getSoftKeyboard(R.xml.skb_qwerty, R.xml.skb_qwerty, screenWidth, skbHeight,
-                mContext);
-        break;
-
-      case R.xml.skb_sym1:
-        majorSkb = skbPool.getSoftKeyboard(R.xml.skb_sym1, R.xml.skb_sym1, screenWidth, skbHeight,
-            mContext);
-        break;
-
-      case R.xml.skb_sym2:
-        majorSkb = skbPool.getSoftKeyboard(R.xml.skb_sym2, R.xml.skb_sym2, screenWidth, skbHeight,
-            mContext);
-        break;
-
-      case R.xml.skb_smiley:
-        majorSkb =
-            skbPool.getSoftKeyboard(R.xml.skb_smiley, R.xml.skb_smiley, screenWidth, skbHeight,
-                mContext);
-        break;
-
-      case R.xml.skb_phone:
-        majorSkb = skbPool.getSoftKeyboard(R.xml.skb_phone, R.xml.skb_phone, screenWidth, skbHeight,
-            mContext);
-        break;
-      default:
-    }
+    // All currently supported layouts use the same XML for both the
+    // template and the keyboard. Using a direct call also avoids a switch
+    // over R.xml IDs, which are not compile-time constants in modern AGP.
+    majorSkb = skbPool.getSoftKeyboard(mSkbLayout, mSkbLayout, screenWidth, skbHeight, mContext);
 
     if (null == majorSkb || !mMajorView.setSoftKeyboard(majorSkb)) {
       return;
@@ -551,8 +526,11 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
             event.getX() + mPopupX, event.getY() + mPopupY, event.getPressure(), event.getSize(),
             event.getMetaState(), event.getXPrecision(), event.getYPrecision(), event.getDeviceId(),
             event.getEdgeFlags());
-    boolean ret = onTouchEvent(newEv);
-    return ret;
+    try {
+      return onTouchEvent(newEv);
+    } finally {
+      newEv.recycle();
+    }
   }
 
   public class LongPressTimer extends Handler implements Runnable {

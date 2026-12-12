@@ -78,7 +78,7 @@ public class EnglishInputProcessor {
     if (!realAction) return true;
 
     if (KeyEvent.KEYCODE_SHIFT_LEFT == mLastKeyCode
-        || KeyEvent.KEYCODE_SHIFT_LEFT == mLastKeyCode) {
+        || KeyEvent.KEYCODE_SHIFT_RIGHT == mLastKeyCode) {
       if (keyChar >= 'a' && keyChar <= 'z') keyChar = keyChar - 'a' + 'A';
     } else if (KeyEvent.KEYCODE_ALT_LEFT == mLastKeyCode) {
     }

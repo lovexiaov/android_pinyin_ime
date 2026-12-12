@@ -13,30 +13,24 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.android.inputmethod.pinyin">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-        <original-package android:name="com.android.inputmethod.pinyin" />
-
+        <!-- Only needed for key vibration. No network or contacts access:
+             the IME is fully offline. -->
         <uses-permission android:name="android.permission.VIBRATE"/>
-        <uses-permission android:name="android.permission.INTERNET"/>
-        <uses-permission android:name="android.permission.READ_USER_DICTIONARY"/>
-        <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY"/>
-        <uses-permission android:name="android.permission.READ_CONTACTS"/>
 
         <application android:icon="@drawable/app_icon"
-          android:label="@string/ime_name">
+          android:label="@string/ime_name"
+          android:allowBackup="false">
+
+            <!-- Internal decoder. It is only bound by this app, so never export it. -->
             <service android:name=".PinyinDecoderService"
-                android:exported="true">
-                <intent-filter>
-                    <action android:name="com.android.inputmethod.pinyin.Decoder_Service" />
-                    <category android:name="android.intent.category.DEFAULT" />
-                </intent-filter>
-            </service>
+                android:exported="false" />
 
             <service android:name=".PinyinIME"
                 android:label="@string/ime_name"
-                    android:permission="android.permission.BIND_INPUT_METHOD">
+                android:exported="true"
+                android:permission="android.permission.BIND_INPUT_METHOD">
                 <intent-filter>
                     <action android:name="android.view.InputMethod" />
                 </intent-filter>
@@ -44,7 +38,8 @@
             </service>
 
             <activity android:name=".setting.SettingsActivity"
-                android:label="@string/ime_settings_activity_name">
+                android:label="@string/ime_settings_activity_name"
+                android:exported="true">
                 <intent-filter>
                     <action android:name="android.intent.action.MAIN"/>
                     <category android:name="android.intent.category.LAUNCHER" />

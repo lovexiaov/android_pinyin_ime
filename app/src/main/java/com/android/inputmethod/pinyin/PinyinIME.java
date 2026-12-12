@@ -37,6 +37,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.MeasureSpec;
+import android.view.ViewParent;
 import android.view.ViewGroup.LayoutParams;
 import android.view.Window;
 import android.view.WindowManager;
@@ -158,6 +159,13 @@ public class PinyinIME extends InputMethodService {
   private PinyinDecoderServiceConnection mPinyinDecoderServiceConnection;
 
   /**
+   * Whether {@link #mPinyinDecoderServiceConnection} is currently bound.
+   * Calling unbindService() for a connection that was never bound throws
+   * IllegalArgumentException, so we must track this explicitly.
+   */
+  private boolean mDecoderServiceBound = false;
+
+  /**
    * The current IME status.
    *
    * @see com.android.inputmethod.pinyin.PinyinIME.ImeState
@@ -207,7 +215,10 @@ public class PinyinIME extends InputMethodService {
     if (mEnvironment.needDebug()) {
       Log.d(TAG, "onDestroy.");
     }
-    unbindService(mPinyinDecoderServiceConnection);
+    if (mDecoderServiceBound) {
+      unbindService(mPinyinDecoderServiceConnection);
+      mDecoderServiceBound = false;
+    }
     Settings.releaseInstance();
     super.onDestroy();
   }
@@ -545,9 +556,10 @@ public class PinyinIME extends InputMethodService {
     if (event.isAltPressed()) {
       char fullwidth_char = KeyMapDream.getChineseLabel(keyCode);
       if (0 != fullwidth_char) {
-        commitResultText(
-            mDecInfo.getCandidate(mCandidatesContainer.getActiveCandiatePos()) + String.valueOf(
-                fullwidth_char));
+        String candidate =
+            mDecInfo.getCandidate(mCandidatesContainer.getActiveCandiatePos());
+        commitResultText((null == candidate ? "" : candidate)
+            + String.valueOf(fullwidth_char));
         resetToIdleState(false);
       }
       return true;
@@ -892,6 +904,7 @@ public class PinyinIME extends InputMethodService {
 
       // Bind service
       if (bindService(serviceIntent, mPinyinDecoderServiceConnection, Context.BIND_AUTO_CREATE)) {
+        mDecoderServiceBound = true;
         return true;
       } else {
         return false;
@@ -1001,6 +1014,7 @@ public class PinyinIME extends InputMethodService {
     }
 
     setCandidatesViewShown(true);
+    ensureCandidatesFrameVisible();
 
     if (null != mSkbContainer) mSkbContainer.requestLayout();
 
@@ -1012,6 +1026,23 @@ public class PinyinIME extends InputMethodService {
     updateComposingText(showComposingView);
     mCandidatesContainer.showCandidates(mDecInfo, ImeState.STATE_COMPOSING != mImeState);
     mFloatingWindowTimer.postShowFloatingWindow();
+  }
+
+  /**
+   * Android 16 (API 36) InputMethodService no longer updates the visibility of
+   * the frame that hosts the candidates view from setCandidatesViewShown().
+   * A legacy candidates view therefore stays INVISIBLE even though the IME
+   * reports that it is shown. Restore the pre-36 behavior explicitly.
+   */
+  private void ensureCandidatesFrameVisible() {
+    if (null == mCandidatesContainer || isFullscreenMode()) return;
+    // Our container -> candidatesArea -> fullscreenArea (a LinearLayout).
+    ViewParent area = mCandidatesContainer.getParent();
+    if (!(area instanceof View)) return;
+    ViewParent frame = area.getParent();
+    if (frame instanceof View && ((View) frame).getVisibility() != View.VISIBLE) {
+      ((View) frame).setVisibility(View.VISIBLE);
+    }
   }
 
   private void dismissCandidateWindow() {
@@ -1051,7 +1082,9 @@ public class PinyinIME extends InputMethodService {
     mDecInfo.resetCandidates();
 
     if (null != mCandidatesContainer && mCandidatesContainer.isShown()) {
-      showCandidateWindow(false);
+      // The floating window has already been dismissed above. Do not call
+      // showCandidateWindow(false) here: it would show the candidate/view
+      // again and then immediately hide it, causing a visible flicker.
       setCandidatesViewShown(false);
     }
   }
@@ -1450,6 +1483,13 @@ public class PinyinIME extends InputMethodService {
     }
 
     public void onServiceDisconnected(ComponentName name) {
+      // The decoder process died. Drop the dead binder and try to recover,
+      // otherwise every later call would fail silently and the IME would
+      // look permanently broken.
+      Log.w(TAG, "Pinyin decoder service disconnected; rebinding");
+      mDecInfo.mIPinyinDecoderService = null;
+      mDecoderServiceBound = false;
+      startPinyinDecoderService();
     }
   }
 
@@ -1867,7 +1907,7 @@ public class PinyinIME extends InputMethodService {
     public String getCandidate(int candId) {
       // Only loaded items can be gotten, so we use mCandidatesList.size()
       // instead mTotalChoiceNum.
-      if (candId < 0 || candId > mCandidatesList.size()) {
+      if (candId < 0 || candId >= mCandidatesList.size()) {
         return null;
       }
       return mCandidatesList.get(candId);
@@ -1890,7 +1930,8 @@ public class PinyinIME extends InputMethodService {
         } else if (ImeState.STATE_APP_COMPLETION == mImeState) {
           newList = new ArrayList<String>();
           if (null != mAppCompletions) {
-            for (int pos = fetchStart; pos < fetchSize; pos++) {
+            int fetchEnd = Math.min(fetchStart + fetchSize, mAppCompletions.length);
+            for (int pos = fetchStart; pos < fetchEnd; pos++) {
               CompletionInfo ci = mAppCompletions[pos];
               if (null != ci) {
                 CharSequence s = ci.getText();
@@ -1899,7 +1940,7 @@ public class PinyinIME extends InputMethodService {
             }
           }
         }
-        mCandidatesList.addAll(newList);
+        if (null != newList) mCandidatesList.addAll(newList);
       } catch (RemoteException e) {
         Log.w(TAG, "PinyinDecoderService died", e);
       }

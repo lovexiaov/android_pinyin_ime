@@ -305,6 +305,9 @@ public class CandidateView extends View {
   }
 
   public int getActiveCandiatePosGlobal() {
+    if (null == mDecInfo || mPageNo < 0 || mPageNo >= mDecInfo.mPageStart.size()) {
+      return -1;
+    }
     return mDecInfo.mPageStart.get(mPageNo) + mActiveCandInPage;
   }
 

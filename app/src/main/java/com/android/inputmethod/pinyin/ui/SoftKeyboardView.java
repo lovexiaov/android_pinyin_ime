@@ -382,7 +382,9 @@ public class SoftKeyboardView extends View {
     if (mVibrator == null) {
       mVibrator = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
     }
-    mVibrator.vibrate(mVibratePattern, -1);
+    if (null != mVibrator && mVibrator.hasVibrator()) {
+      mVibrator.vibrate(mVibratePattern, -1);
+    }
   }
 
   private void tryPlayKeyDown() {

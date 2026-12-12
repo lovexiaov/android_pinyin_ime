@@ -31,7 +31,7 @@ public class SoundManager {
   private boolean mSilentMode;
 
   private SoundManager(Context context) {
-    mContext = context;
+    mContext = context.getApplicationContext();
     updateRingerMode();
   }
 

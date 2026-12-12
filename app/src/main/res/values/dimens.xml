@@ -15,4 +15,7 @@
 -->
 <resources>
   <dimen name="candview_background_padding">0dip</dimen>
+  <!-- Defaults; values-port and values-land override them. -->
+  <dimen name="candidate_margin_left_right">4dip</dimen>
+  <dimen name="composing_height">18dip</dimen>
 </resources>

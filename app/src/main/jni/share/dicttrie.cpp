@@ -17,6 +17,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "../include/dicttrie.h"
 #include "../include/dictbuilder.h"
 #include "../include/lpicache.h"
@@ -278,9 +279,17 @@ bool DictTrie::load_dict_fd(int sys_fd, long start_offset,
   if (start_offset < 0 || length <= 0 || end_id <= start_id)
     return false;
 
-  FILE *fp = fdopen(sys_fd, "rb");
-  if (NULL == fp)
+  // Duplicate the caller's descriptor: fdopen()/fclose() take ownership of
+  // the descriptor they are given, and the caller still needs its own.
+  int fd = dup(sys_fd);
+  if (fd < 0)
     return false;
+
+  FILE *fp = fdopen(fd, "rb");
+  if (NULL == fp) {
+    close(fd);
+    return false;
+  }
 
   if (-1 == fseek(fp, start_offset, SEEK_SET)) {
     fclose(fp);

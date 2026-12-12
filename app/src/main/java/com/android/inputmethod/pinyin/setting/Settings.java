@@ -52,11 +52,12 @@ public class Settings {
   }
 
   public static void writeBack() {
+    if (null == mSharedPref) return;
     Editor editor = mSharedPref.edit();
     editor.putBoolean(ANDPY_CONFS_VIBRATE_KEY, mVibrate);
     editor.putBoolean(ANDPY_CONFS_KEYSOUND_KEY, mKeySound);
     editor.putBoolean(ANDPY_CONFS_PREDICTION_KEY, mPrediction);
-    editor.commit();
+    editor.apply();
   }
 
   public static void releaseInstance() {

@@ -19,6 +19,7 @@ package com.android.inputmethod.pinyin;
 import android.app.Service;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
+import android.content.res.Resources;
 import android.os.IBinder;
 import android.util.Log;
 import com.android.inputmethod.pinyin.common.Environment;
@@ -94,20 +95,27 @@ public class PinyinDecoderService extends Service {
 
   private final static int MAX_PATH_FILE_LENGTH = 100;
   private static boolean inited = false;
+  private static boolean sNativeLoaded = false;
 
   private String mUsr_dict_file;
 
   static {
     try {
       System.loadLibrary("jni_pinyinime");
+      sNativeLoaded = true;
     } catch (UnsatisfiedLinkError ule) {
-      Log.e("PinyinDecoderService", "WARNING: Could not load jni_pinyinime natives");
+      Log.e("PinyinDecoderService", "WARNING: Could not load jni_pinyinime natives", ule);
     }
   }
 
   // Get file name of the specified dictionary
   private boolean getUsrDictFileName(byte usr_dict[]) {
-    if (null == usr_dict) {
+    if (null == usr_dict || null == mUsr_dict_file) {
+      return false;
+    }
+    // The buffer must also hold the trailing '\0'.
+    if (mUsr_dict_file.length() >= usr_dict.length) {
+      Log.e("PinyinDecoderService", "User dictionary path is too long: " + mUsr_dict_file);
       return false;
     }
 
@@ -119,27 +127,44 @@ public class PinyinDecoderService extends Service {
   }
 
   private void initPinyinEngine() {
+    if (!sNativeLoaded) {
+      Log.e("PinyinDecoderService", "Native library is unavailable; decoding is disabled");
+      return;
+    }
+
     byte usr_dict[];
     usr_dict = new byte[MAX_PATH_FILE_LENGTH];
 
     // Here is how we open a built-in dictionary for access through
     // a file descriptor...
-    AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.dict_pinyin);
-    if (Environment.getInstance().needDebug()) {
-      Log.i("foo", "Dict: start="
-          + afd.getStartOffset()
-          + ", length="
-          + afd.getLength()
-          + ", fd="
-          + afd.getParcelFileDescriptor());
-    }
-    if (getUsrDictFileName(usr_dict)) {
-      inited = nativeImOpenDecoderFd(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength(),
-          usr_dict);
-    }
+    AssetFileDescriptor afd = null;
     try {
-      afd.close();
-    } catch (IOException e) {
+      afd = getResources().openRawResourceFd(R.raw.dict_pinyin);
+      if (Environment.getInstance().needDebug()) {
+        Log.i("foo", "Dict: start="
+            + afd.getStartOffset()
+            + ", length="
+            + afd.getLength()
+            + ", fd="
+            + afd.getParcelFileDescriptor());
+      }
+      if (getUsrDictFileName(usr_dict)) {
+        inited = nativeImOpenDecoderFd(afd.getFileDescriptor(), afd.getStartOffset(),
+            afd.getLength(), usr_dict);
+      }
+      if (!inited) {
+        Log.e("PinyinDecoderService", "Failed to open the pinyin dictionary");
+      }
+    } catch (Resources.NotFoundException e) {
+      Log.e("PinyinDecoderService", "Built-in pinyin dictionary is missing", e);
+    } finally {
+      if (null != afd) {
+        try {
+          afd.close();
+        } catch (IOException e) {
+          // Ignore: the decoder has already consumed the descriptor.
+        }
+      }
     }
   }
 
@@ -158,7 +183,9 @@ public class PinyinDecoderService extends Service {
   }
 
   @Override public void onDestroy() {
-    nativeImCloseDecoder();
+    if (sNativeLoaded) {
+      nativeImCloseDecoder();
+    }
     inited = false;
     super.onDestroy();
   }

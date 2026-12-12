@@ -73,10 +73,11 @@ JNIEXPORT jboolean JNICALL nativeImOpenDecoderFd(JNIEnv* env, jclass jclazz,
   jboolean jret = JNI_FALSE;
 
   int newfd = dup(fd);
-  if (im_open_decoder_fd(newfd, startoffset, length, (const char*)fud))
+  if (newfd >= 0 && im_open_decoder_fd(newfd, startoffset, length, (const char*)fud))
     jret = JNI_TRUE;
 
-  close(newfd);
+  if (newfd >= 0)
+    close(newfd);
 
   (*env).ReleaseByteArrayElements(fn_usr_dict, fud, 0);
 
@@ -214,7 +215,11 @@ JNIEXPORT jboolean JNICALL nativeImFlushCache(JNIEnv *env, jclass clazz) {
 
 JNIEXPORT jint JNICALL nativeImGetPredictsNum(JNIEnv *env, jclass clazz,
                                               jstring fixed_str) {
-  char16 *fixed_ptr = (char16*)(*env).GetStringChars(fixed_str, false);
+  char16 *fixed_ptr_orig = (char16*)(*env).GetStringChars(fixed_str, NULL);
+  if (NULL == fixed_ptr_orig) {
+    return 0;
+  }
+  char16 *fixed_ptr = fixed_ptr_orig;
   size_t fixed_len = (size_t)(*env).GetStringLength(fixed_str);
 
   char16 fixed_buf[kMaxPredictSize + 1];
@@ -228,7 +233,8 @@ JNIEXPORT jint JNICALL nativeImGetPredictsNum(JNIEnv *env, jclass clazz,
 
   predict_len = im_get_predicts(fixed_buf, predict_buf);
 
-  (*env).ReleaseStringChars(fixed_str, fixed_ptr);
+  // Release the original pointer, not the advanced one.
+  (*env).ReleaseStringChars(fixed_str, fixed_ptr_orig);
 
   return predict_len;
 }
