@@ -25,6 +25,7 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.res.Configuration;
 import android.inputmethodservice.InputMethodService;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -37,6 +38,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.MeasureSpec;
+import android.view.WindowInsets;
 import android.view.ViewGroup.LayoutParams;
 import android.view.Window;
 import android.view.WindowManager;
@@ -1111,12 +1113,34 @@ public class PinyinIME extends InputMethodService {
 
     // Candidates strip on top, keyboard below. Everything lives in the input
     // view so that layout and touch coordinates always agree.
-    LinearLayout inputView = new LinearLayout(this);
+    final LinearLayout inputView = new LinearLayout(this);
     inputView.setOrientation(LinearLayout.VERTICAL);
+    inputView.setBackgroundColor(0xff191919);
     inputView.addView(mCandidatesContainer, new LinearLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     inputView.addView(mSkbContainer, new LinearLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+    // Apps targeting API 35+ are edge-to-edge by default, and that includes
+    // the IME window: the navigation bar no longer adds padding below the
+    // keyboard, so the gesture pill would cover the bottom key row.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+      inputView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+        @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+          int bottom;
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            bottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+          } else {
+            bottom = insets.getSystemWindowInsetBottom();
+          }
+          if (v.getPaddingBottom() != bottom) {
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), bottom);
+          }
+          return insets;
+        }
+      });
+      inputView.requestApplyInsets();
+    }
     return inputView;
   }
 

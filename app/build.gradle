@@ -2,15 +2,29 @@ plugins {
     id 'com.android.application'
 }
 
+// Optional release signing. Create keystore.properties in the project root
+// (it is git-ignored) with:
+//   storeFile=keystore/selfuse.jks
+//   storePassword=...
+//   keyAlias=...
+//   keyPassword=...
+// Without it, release builds are signed with the debug key, which is fine for
+// personal sideloading.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace 'com.android.inputmethod.pinyin'
-    compileSdk 34
+    compileSdk 36
     ndkVersion '25.2.9519653'
 
     defaultConfig {
         applicationId 'com.android.inputmethod.pinyin'
         minSdk 19
-        targetSdk 34
+        targetSdk 36
         versionCode 1
         versionName '1.0.0'
 
@@ -20,9 +34,21 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig keystorePropsFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
     }
 

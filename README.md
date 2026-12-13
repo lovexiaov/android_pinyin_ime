@@ -1,1 +1,43 @@
-本项目基于[bu2zhouzhu/PinyinIME](https://github.com/bu2zhouzhu/PinyinIME)，提取自 AOSP。
+# BB 输入法（PinyinIME 自用版）
+
+基于 [bu2zhouzhu/PinyinIME](https://github.com/bu2zhouzhu/PinyinIME)（提取自 AOSP）改造的离线中文拼音输入法，只给自己用。
+
+## 特点
+
+- 纯离线：无联网、无语音、无云同步，输入法本身不申请任何危险权限（仅振动）。
+- 轻量：APK 约 1.7 MB，原生解码器，不做滑行输入等重功能。
+- 26 键 QWERTY 主布局，支持中英混输、联想、自造词。
+- 剪贴板历史：快捷键「剪贴」打开面板，保留最近 40 条文本，点击即上屏，可一键清空。
+- 支持 Android 4.4（API 19）及以上。
+
+## 构建
+
+需要 JDK 17 与 Android SDK（compileSdk 36、NDK 25.2.9519653）。SDK 路径写在 `local.properties`（`sdk.dir=...`）或用 `ANDROID_HOME` 环境变量。
+
+```bash
+./gradlew assembleDebug
+# 产物：app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell ime enable com.android.inputmethod.pinyin/.PinyinIME
+adb shell ime set com.android.inputmethod.pinyin/.PinyinIME
+```
+
+命令行安装后如果默认输入法被系统换回，重新执行 `ime set` 即可。
+
+### 发布签名（可选）
+
+默认 release 也用 debug 签名，方便自己侧载。想用正式签名，在仓库根目录建 `keystore.properties`（已加入 `.gitignore`）：
+
+```properties
+storeFile=keystore/selfuse.jks
+storePassword=******
+keyAlias=selfuse
+keyPassword=******
+```
+
+然后 `./gradlew assembleRelease`。
+
+## 已知限制
+
+- 原生库未做 16 KB 页对齐（需要 NDK 28 + minSdk 21），Android 15+ 上系统会提示以兼容模式运行，功能正常。
+- 目标 SDK 36；输入法窗口自行处理导航栏内边距，避免手势条压住最底排按键。
