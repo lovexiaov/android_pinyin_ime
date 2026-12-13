@@ -464,7 +464,15 @@ public class SoftKeyboardView extends View {
       icon.draw(canvas);
     } else if (null != keyLabel) {
       mPaint.setColor(textColor);
-      float x = softKey.mLeft + (softKey.width() - mPaint.measureText(keyLabel)) / 2.0f;
+      // Two-character labels (e.g. the clipboard key) can be wider than the
+      // key itself; shrink them just enough to fit.
+      float available = softKey.width() - 2 * keyXMargin;
+      float textWidth = mPaint.measureText(keyLabel);
+      if (textWidth > available && textWidth > 0) {
+        mPaint.setTextSize(mPaint.getTextSize() * available / textWidth);
+        textWidth = mPaint.measureText(keyLabel);
+      }
+      float x = softKey.mLeft + (softKey.width() - textWidth) / 2.0f;
       int fontHeight = mFmi.bottom - mFmi.top;
       float marginY = (softKey.height() - fontHeight) / 2.0f;
       float y = softKey.mTop + marginY - mFmi.top + mFmi.bottom / 1.5f;

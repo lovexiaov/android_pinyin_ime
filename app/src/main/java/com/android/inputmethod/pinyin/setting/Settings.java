@@ -46,7 +46,6 @@ public class Settings {
     if (mInstance == null) {
       mInstance = new Settings(pref);
     }
-    assert (pref == mSharedPref);
     mRefCount++;
     return mInstance;
   }

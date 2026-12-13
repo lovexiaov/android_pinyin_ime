@@ -60,7 +60,8 @@
   <row width="20%p" row_id="@string/toggle_row_cn">
     <key id="6"/>
     <key id="4"/>
-    <key code="62" key_type="5" width="30.608%p"/>
+    <key label="剪贴" code="1000" width="14%p"/>
+    <key code="62" key_type="5" width="16.608%p"/>
     <key label="。" width="14.696%p" icon="@drawable/period_full_icon"
       icon_popup="@drawable/period_full_popup_icon"/>
     <key id="1"/>
@@ -69,7 +70,8 @@
   <row width="20%p" row_id="@string/toggle_row_en" start_pos_y="75%p">
     <key id="6"/>
     <key id="4"/>
-    <key code="62" key_type="5" width="30.608%p"/>
+    <key label="剪贴" code="1000" width="14%p"/>
+    <key code="62" key_type="5" width="16.608%p"/>
     <key id="7"/>
     <key id="1"/>
   </row>

@@ -37,7 +37,6 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.MeasureSpec;
-import android.view.ViewParent;
 import android.view.ViewGroup.LayoutParams;
 import android.view.Window;
 import android.view.WindowManager;
@@ -70,6 +69,12 @@ public class PinyinIME extends InputMethodService {
    * TAG for debug.
    */
   static final String TAG = "PinyinIME";
+
+  /**
+   * Soft-key code of the clipboard key. It is larger than any real
+   * {@link KeyEvent} code and is handled before the generic key path.
+   */
+  private static final int KEYCODE_CLIPBOARD = 1000;
 
   /**
    * If is is true, IME will simulate key events for delete key, and send the
@@ -165,6 +170,9 @@ public class PinyinIME extends InputMethodService {
    */
   private boolean mDecoderServiceBound = false;
 
+  /** Local clipboard history, shown by the clipboard key. */
+  private ClipboardHistoryManager mClipboardHistory;
+
   /**
    * The current IME status.
    *
@@ -201,6 +209,9 @@ public class PinyinIME extends InputMethodService {
     mImEn = new EnglishInputProcessor();
     Settings.getInstance(PreferenceManager.getDefaultSharedPreferences(getApplicationContext()));
 
+    mClipboardHistory = ClipboardHistoryManager.getInstance(this);
+    mClipboardHistory.startListening();
+
     mInputModeSwitcher = new InputModeSwitcher(this);
     mChoiceNotifier = new ChoiceNotifier(this);
     mGestureListenerSkb = new OnGestureListener(false);
@@ -214,6 +225,9 @@ public class PinyinIME extends InputMethodService {
   @Override public void onDestroy() {
     if (mEnvironment.needDebug()) {
       Log.d(TAG, "onDestroy.");
+    }
+    if (null != mClipboardHistory) {
+      mClipboardHistory.stopListening();
     }
     if (mDecoderServiceBound) {
       unbindService(mPinyinDecoderServiceConnection);
@@ -913,9 +927,17 @@ public class PinyinIME extends InputMethodService {
     return true;
   }
 
-  @Override public View onCreateCandidatesView() {
+  /**
+   * Creates the candidates strip. It is embedded at the top of the input view
+   * instead of being returned from onCreateCandidatesView(): since Android 16
+   * (API 36) the framework no longer keeps that legacy candidates frame in
+   * sync with setCandidatesViewShown(), so the strip stays invisible unless
+   * its internal frame is patched. Owning the layout keeps the strip and the
+   * keyboard in the same view, which is also what modern IMEs do.
+   */
+  private void createCandidatesView() {
     if (mEnvironment.needDebug()) {
-      Log.d(TAG, "onCreateCandidatesView.");
+      Log.d(TAG, "createCandidatesView.");
     }
 
     LayoutInflater inflater = getLayoutInflater();
@@ -945,9 +967,6 @@ public class PinyinIME extends InputMethodService {
     mFloatingWindow.setBackgroundDrawable(null);
     mFloatingWindow.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
     mFloatingWindow.setContentView(mFloatingContainer);
-
-    setCandidatesViewShown(true);
-    return mCandidatesContainer;
   }
 
   public void responseSoftKeyEvent(SoftKey sKey) {
@@ -957,6 +976,10 @@ public class PinyinIME extends InputMethodService {
     if (ic == null) return;
 
     int keyCode = sKey.getKeyCode();
+    if (KEYCODE_CLIPBOARD == keyCode) {
+      showClipboardPanel();
+      return;
+    }
     // Process some general keys, including KEYCODE_DEL, KEYCODE_SPACE,
     // KEYCODE_ENTER and KEYCODE_DPAD_CENTER.
     if (sKey.isKeyCodeKey()) {
@@ -1013,9 +1036,6 @@ public class PinyinIME extends InputMethodService {
       Log.d(TAG, "Candidates window is shown. Parent = " + mCandidatesContainer);
     }
 
-    setCandidatesViewShown(true);
-    ensureCandidatesFrameVisible();
-
     if (null != mSkbContainer) mSkbContainer.requestLayout();
 
     if (null == mCandidatesContainer) {
@@ -1026,23 +1046,6 @@ public class PinyinIME extends InputMethodService {
     updateComposingText(showComposingView);
     mCandidatesContainer.showCandidates(mDecInfo, ImeState.STATE_COMPOSING != mImeState);
     mFloatingWindowTimer.postShowFloatingWindow();
-  }
-
-  /**
-   * Android 16 (API 36) InputMethodService no longer updates the visibility of
-   * the frame that hosts the candidates view from setCandidatesViewShown().
-   * A legacy candidates view therefore stays INVISIBLE even though the IME
-   * reports that it is shown. Restore the pre-36 behavior explicitly.
-   */
-  private void ensureCandidatesFrameVisible() {
-    if (null == mCandidatesContainer || isFullscreenMode()) return;
-    // Our container -> candidatesArea -> fullscreenArea (a LinearLayout).
-    ViewParent area = mCandidatesContainer.getParent();
-    if (!(area instanceof View)) return;
-    ViewParent frame = area.getParent();
-    if (frame instanceof View && ((View) frame).getVisibility() != View.VISIBLE) {
-      ((View) frame).setVisibility(View.VISIBLE);
-    }
   }
 
   private void dismissCandidateWindow() {
@@ -1056,7 +1059,6 @@ public class PinyinIME extends InputMethodService {
     } catch (Exception e) {
       Log.e(TAG, "Fail to show the PopupWindow.");
     }
-    setCandidatesViewShown(false);
 
     if (null != mSkbContainer && mSkbContainer.isShown()) {
       mSkbContainer.toggleCandidateMode(false);
@@ -1081,11 +1083,9 @@ public class PinyinIME extends InputMethodService {
 
     mDecInfo.resetCandidates();
 
-    if (null != mCandidatesContainer && mCandidatesContainer.isShown()) {
-      // The floating window has already been dismissed above. Do not call
-      // showCandidateWindow(false) here: it would show the candidate/view
-      // again and then immediately hide it, causing a visible flicker.
-      setCandidatesViewShown(false);
+    if (null != mCandidatesContainer) {
+      // Redraw an empty strip; there is no framework candidates view to hide.
+      mCandidatesContainer.showCandidates(mDecInfo, false);
     }
   }
 
@@ -1106,7 +1106,18 @@ public class PinyinIME extends InputMethodService {
     mSkbContainer.setService(this);
     mSkbContainer.setInputModeSwitcher(mInputModeSwitcher);
     mSkbContainer.setGestureDetector(mGestureDetectorSkb);
-    return mSkbContainer;
+
+    createCandidatesView();
+
+    // Candidates strip on top, keyboard below. Everything lives in the input
+    // view so that layout and touch coordinates always agree.
+    LinearLayout inputView = new LinearLayout(this);
+    inputView.setOrientation(LinearLayout.VERTICAL);
+    inputView.addView(mCandidatesContainer, new LinearLayout.LayoutParams(
+        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+    inputView.addView(mSkbContainer, new LinearLayout.LayoutParams(
+        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+    return inputView;
   }
 
   /**
@@ -1135,7 +1146,10 @@ public class PinyinIME extends InputMethodService {
     updateIcon(mInputModeSwitcher.requestInputWithSkb(editorInfo));
     resetToIdleState(false);
     mSkbContainer.updateInputMode();
-    setCandidatesViewShown(false);
+    if (null != mClipboardHistory) {
+      // Pick up whatever was copied while this IME was in the background.
+      mClipboardHistory.captureCurrent();
+    }
   }
 
   @Override public void onFinishInputView(boolean finishingInput) {
@@ -1152,14 +1166,6 @@ public class PinyinIME extends InputMethodService {
     }
     resetToIdleState(false);
     super.onFinishInput();
-  }
-
-  @Override public void onFinishCandidatesView(boolean finishingInput) {
-    if (mEnvironment.needDebug()) {
-      Log.d(TAG, "onFinishCandidateView.");
-    }
-    resetToIdleState(false);
-    super.onFinishCandidatesView(finishingInput);
   }
 
   @Override public void onDisplayCompletions(CompletionInfo[] completions) {
@@ -1204,6 +1210,69 @@ public class PinyinIME extends InputMethodService {
       mSkbContainer.dismissPopups();
     }
     super.requestHideSelf(flags);
+  }
+
+  /**
+   * Shows the clipboard history as a dialog attached to the IME window.
+   * Tapping an entry commits it to the current editor.
+   */
+  private void showClipboardPanel() {
+    if (null == mClipboardHistory) return;
+
+    final List<ClipboardHistoryManager.Entry> entries = mClipboardHistory.getEntries();
+
+    AlertDialog.Builder builder = new AlertDialog.Builder(this,
+        android.R.style.Theme_DeviceDefault_Dialog_Alert);
+    builder.setTitle(R.string.clipboard_title);
+
+    if (entries.isEmpty()) {
+      builder.setMessage(R.string.clipboard_empty);
+      builder.setPositiveButton(android.R.string.ok, null);
+    } else {
+      final String[] labels = new String[entries.size()];
+      for (int i = 0; i < entries.size(); i++) {
+        labels[i] = clipboardLabel(entries.get(i).text);
+      }
+      builder.setItems(labels, new DialogInterface.OnClickListener() {
+        @Override public void onClick(DialogInterface dialog, int which) {
+          commitClipboardEntry(entries.get(which).text);
+        }
+      });
+      builder.setNegativeButton(R.string.clipboard_clear, new DialogInterface.OnClickListener() {
+        @Override public void onClick(DialogInterface dialog, int which) {
+          if (null != mClipboardHistory) mClipboardHistory.clear();
+        }
+      });
+      builder.setPositiveButton(android.R.string.cancel, null);
+    }
+
+    AlertDialog dialog = builder.create();
+    if (null != mSkbContainer) {
+      Window window = dialog.getWindow();
+      WindowManager.LayoutParams lp = window.getAttributes();
+      lp.token = mSkbContainer.getWindowToken();
+      lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+      window.setAttributes(lp);
+      window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+    dialog.show();
+  }
+
+  private void commitClipboardEntry(String text) {
+    resetToIdleState(false);
+    InputConnection ic = getCurrentInputConnection();
+    if (null != ic) {
+      ic.commitText(text, 1);
+    }
+  }
+
+  /** One-line preview of a clip for the history list. */
+  private String clipboardLabel(String text) {
+    String label = text.replace('\n', ' ').replace('\r', ' ').trim();
+    if (label.length() > 60) {
+      label = label.substring(0, 60) + "\u2026";
+    }
+    return label;
   }
 
   public void showOptionsMenu() {
@@ -1722,7 +1791,7 @@ public class PinyinIME extends InputMethodService {
     }
 
     public String getComposingStrActivePart() {
-      assert (mActiveCmpsLen <= mComposingStr.length());
+      if (mActiveCmpsLen > mComposingStr.length()) return mComposingStr;
       return mComposingStr.substring(0, mActiveCmpsLen);
     }
 
@@ -1830,7 +1899,7 @@ public class PinyinIME extends InputMethodService {
         mSplStart = mIPinyinDecoderService.imGetSplStart();
         pyStr = mIPinyinDecoderService.imGetPyStr(false);
         mSurfaceDecodedLen = mIPinyinDecoderService.imGetPyStrLen(true);
-        assert (mSurfaceDecodedLen <= pyStr.length());
+        if (mSurfaceDecodedLen > pyStr.length()) mSurfaceDecodedLen = pyStr.length();
 
         mFullSent = mIPinyinDecoderService.imGetChoice(0);
         mFixedLen = mIPinyinDecoderService.imGetFixedLen();

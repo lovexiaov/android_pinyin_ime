@@ -16,6 +16,9 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="ime_name">BB输入法</string>
     <string name="ime_settings_activity_name">BB输入法设置</string>
+    <string name="clipboard_title">剪贴板</string>
+    <string name="clipboard_empty">剪贴板为空</string>
+    <string name="clipboard_clear">清空历史</string>
     <!-- version = apk(java) + ime engine + sys dict + [hotlist (TBD)] -->
     <string name="version">1.0.0</string>
 
