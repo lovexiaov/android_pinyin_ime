@@ -37,7 +37,8 @@ keyPassword=******
 
 然后 `./gradlew assembleRelease`。
 
-## 已知限制
+## 兼容性说明
 
-- 原生库未做 16 KB 页对齐（需要 NDK 28 + minSdk 21），Android 15+ 上系统会提示以兼容模式运行，功能正常。
+- 原生库通过 `-Wl,-z,max-page-size=16384` 做了 16 KB 页对齐，同一个 APK 在 4 KB 和 16 KB 页设备上都能直接加载，`minSdk 19` 不变，不需要为 Android 15+ 单独出包。
 - 目标 SDK 36；输入法窗口自行处理导航栏内边距，避免手势条压住最底排按键。
+- 可用 `zipalign -c -P 16 -v 4 app-debug.apk` 检查包内 `.so` 的 16 KB 对齐。
