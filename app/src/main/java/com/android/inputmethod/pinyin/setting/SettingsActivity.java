@@ -27,6 +27,7 @@ import android.preference.PreferenceGroup;
 import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 
+import com.android.inputmethod.pinyin.PinyinDecoderService;
 import com.android.inputmethod.pinyin.R;
 
 import java.util.List;
@@ -45,6 +46,9 @@ public class SettingsActivity extends PreferenceActivity
 
   @Override protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    // Apply defaults for keys that have never been written, without touching
+    // values the user already changed.
+    PreferenceManager.setDefaultValues(this, R.xml.settings, true);
     addPreferencesFromResource(R.xml.settings);
 
     PreferenceScreen prefSet = getPreferenceScreen();
@@ -82,6 +86,10 @@ public class SettingsActivity extends PreferenceActivity
     Settings.setPrediction(mPredictionPref.isChecked());
 
     Settings.writeBack();
+
+    // Fuzzy Pinyin toggles take effect immediately; the decoder runs in the
+    // same process as this activity.
+    PinyinDecoderService.applyFuzzyMaskFromPrefs(getApplicationContext());
   }
 
   public boolean onPreferenceChange(Preference preference, Object newValue) {

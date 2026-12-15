@@ -77,6 +77,10 @@ extern "C" {
       matrix_search->flush_cache();
   }
 
+  void im_set_fuzzy_mask(int mask) {
+    SpellingParser::set_fuzzy_mask(mask);
+  }
+
   // To be updated.
   size_t im_search(const char* pybuf, size_t pylen) {
     if (NULL == matrix_search)

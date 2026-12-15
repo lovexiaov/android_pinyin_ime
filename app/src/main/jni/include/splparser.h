@@ -26,7 +26,25 @@ class SpellingParser {
  protected:
   const SpellingTrie *spl_trie_;
 
+  // Bit mask of enabled fuzzy Pinyin pairs. Must match the values used by
+  // PinyinDecoderService.java.
+  static int fuzzy_mask_;
+
  public:
+  // Fuzzy Pinyin pairs. A set bit enables both directions of the pair.
+  static const int kFuzzyZhZ = 1 << 0;    // z  <-> zh
+  static const int kFuzzyChC = 1 << 1;    // c  <-> ch
+  static const int kFuzzyShS = 1 << 2;    // s  <-> sh
+  static const int kFuzzyNL = 1 << 3;     // n  <-> l (initial)
+  static const int kFuzzyFH = 1 << 4;     // f  <-> h
+  static const int kFuzzyRL = 1 << 5;     // r  <-> l
+  static const int kFuzzyAnAng = 1 << 6;  // an <-> ang
+  static const int kFuzzyEnEng = 1 << 7;  // en <-> eng
+  static const int kFuzzyInIng = 1 << 8;  // in <-> ing
+
+  static void set_fuzzy_mask(int mask);
+  static int get_fuzzy_mask();
+
   SpellingParser();
 
   // Given a string, parse it into a spelling id stream.

@@ -48,12 +48,33 @@
     <string name="setting_switch_key">setting_switch_key</string>
     <string name="setting_advanced_key">setting_advanced_key</string>
 
-	<string name="setting">谷歌拼音输入法设置</string>
+	<string name="setting">BB输入法设置</string>
     <string name="setting_sound_key_title">按键声音</string>
     <string name="setting_vibrate_title">按键震动</string>
     <string name="setting_prediction_title">联想输入</string>
     <string name="setting_switch_title">中英文切换</string>
     <string name="setting_switch_shift_space_title">Shift-space</string>
+
+    <string name="setting_fuzzy_title">模糊音</string>
+    <string name="setting_fuzzy_summary">放宽容易混淆的拼音，例如 z/zh、an/ang</string>
+    <string name="setting_fuzzy_zh_z">setting_fuzzy_zh_z</string>
+    <string name="setting_fuzzy_ch_c">setting_fuzzy_ch_c</string>
+    <string name="setting_fuzzy_sh_s">setting_fuzzy_sh_s</string>
+    <string name="setting_fuzzy_n_l">setting_fuzzy_n_l</string>
+    <string name="setting_fuzzy_f_h">setting_fuzzy_f_h</string>
+    <string name="setting_fuzzy_r_l">setting_fuzzy_r_l</string>
+    <string name="setting_fuzzy_an_ang">setting_fuzzy_an_ang</string>
+    <string name="setting_fuzzy_en_eng">setting_fuzzy_en_eng</string>
+    <string name="setting_fuzzy_in_ing">setting_fuzzy_in_ing</string>
+    <string name="setting_fuzzy_zh_z_title">z / zh</string>
+    <string name="setting_fuzzy_ch_c_title">c / ch</string>
+    <string name="setting_fuzzy_sh_s_title">s / sh</string>
+    <string name="setting_fuzzy_n_l_title">n / l</string>
+    <string name="setting_fuzzy_f_h_title">f / h</string>
+    <string name="setting_fuzzy_r_l_title">r / l</string>
+    <string name="setting_fuzzy_an_ang_title">an / ang</string>
+    <string name="setting_fuzzy_en_eng_title">en / eng</string>
+    <string name="setting_fuzzy_in_ing_title">in / ing</string>
 
     <string name="setting_enabled">开启</string>
     <string name="setting_disabled">关闭</string>

@@ -92,6 +92,12 @@ JNIEXPORT void JNICALL nativeImSetMaxLens(JNIEnv* env, jclass jclazz,
   return;
 }
 
+JNIEXPORT void JNICALL nativeImSetFuzzyMask(JNIEnv* env, jclass jclazz,
+                                           jint mask) {
+  im_set_fuzzy_mask(static_cast<int>(mask));
+  return;
+}
+
 JNIEXPORT jboolean JNICALL nativeImCloseDecoder(JNIEnv* env, jclass jclazz) {
   im_close_decoder();
   return JNI_TRUE;
@@ -322,6 +328,8 @@ static JNINativeMethod gMethods[] = {
             (void*) nativeImOpenDecoderFd },
     { "nativeImSetMaxLens", "(II)V",
             (void*) nativeImSetMaxLens },
+    { "nativeImSetFuzzyMask", "(I)V",
+            (void*) nativeImSetFuzzyMask },
     { "nativeImCloseDecoder", "()Z",
             (void*) nativeImCloseDecoder },
     { "nativeImSearch",  "([BI)I",

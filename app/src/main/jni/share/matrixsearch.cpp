@@ -28,6 +28,10 @@ namespace ime_pinyin {
 
 #define PRUMING_SCORE 8000.0
 
+// Upper bound of the spelling ids returned for one typed syllable when fuzzy
+// Pinyin is enabled (original spelling + fuzzy variants).
+static const uint16 kMaxParallelSplIds = 8;
+
 MatrixSearch::MatrixSearch() {
   inited_ = false;
   spl_trie_ = SpellingTrie::get_cpinstance();
@@ -1003,122 +1007,130 @@ bool MatrixSearch::add_char_qwerty() {
     if (0 == matrix_[oldrow].mtrx_nd_num && !dmi_c_phrase_)
       continue;
 
-    // 2. Get spelling id(s) for the last ext_len chars.
-    uint16 spl_idx;
+    // 2. Get spelling id(s) for the last ext_len chars. When fuzzy Pinyin is
+    // enabled, one typed syllable can map to several spelling ids.
+    uint16 spl_ids[kMaxParallelSplIds];
+    uint16 full_id_num = 0;
     bool is_pre = false;
-    spl_idx = spl_parser_->get_splid_by_str(pys_ + oldrow,
-                                            ext_len, &is_pre);
+    uint16 spl_ids_num = spl_parser_->get_splids_parallel(
+        pys_ + oldrow, ext_len, spl_ids, kMaxParallelSplIds,
+        full_id_num, is_pre);
     if (is_pre)
       spl_matched = true;
+    (void) full_id_num;
 
-    if (0 == spl_idx)
+    if (0 == spl_ids_num)
       continue;
 
     bool splid_end_split = is_split_at(oldrow + ext_len);
 
-    // 3. Extend the DMI nodes of that old row
-    // + 1 is to extend an extra node from the root
-    for (PoolPosType dmi_pos = matrix_[oldrow].dmi_pos;
-         dmi_pos < matrix_[oldrow].dmi_pos + matrix_[oldrow].dmi_num + 1;
-         dmi_pos++) {
-      DictMatchInfo *dmi = dmi_pool_ + dmi_pos;
-      if (dmi_pos == matrix_[oldrow].dmi_pos + matrix_[oldrow].dmi_num) {
-        dmi = NULL;  // The last one, NULL means extending from the root.
-      } else {
-        // If the dmi is covered by the fixed arrange, ignore it.
-        if (fixed_hzs_ > 0 &&
-            pys_decoded_len_ - ext_len - dmi->splstr_len <
-            spl_start_[fixed_hzs_]) {
-          continue;
-        }
-        // If it is not in mode for composing phrase, and the source DMI node
-        // is marked for composing phrase, ignore this node.
-        if (dmi->c_phrase != 0 && !dmi_c_phrase_) {
-          continue;
-        }
-      }
-
-      // For example, if "gao" is extended, "g ao" is not allowed.
-      // or "zh" has been passed, "z h" is not allowed.
-      // Both word and word-connection will be prevented.
-      if (longest_ext > ext_len) {
-        if (NULL == dmi && 0 == matrix_[oldrow].dmi_has_full_id) {
-          continue;
-        }
-
-        // "z h" is not allowed.
-        if (NULL != dmi && spl_trie_->is_half_id(dmi->spl_id)) {
-          continue;
-        }
-      }
-
-      dep_->splids_extended = 0;
-      if (NULL != dmi) {
-        uint16 prev_ids_num = dmi->dict_level;
-        if ((!dmi_c_phrase_ && prev_ids_num >= kMaxLemmaSize) ||
-            (dmi_c_phrase_ && prev_ids_num >=  kMaxRowNum)) {
-          continue;
-        }
-
-        DictMatchInfo *d = dmi;
-        while (d) {
-          dep_->splids[--prev_ids_num] = d->spl_id;
-          if ((PoolPosType)-1 == d->dmi_fr)
-            break;
-          d = dmi_pool_ + d->dmi_fr;
-        }
-        assert(0 == prev_ids_num);
-        dep_->splids_extended = dmi->dict_level;
-      }
-      dep_->splids[dep_->splids_extended] = spl_idx;
-      dep_->ext_len = ext_len;
-      dep_->splid_end_split = splid_end_split;
-
-      dep_->id_num = 1;
-      dep_->id_start = spl_idx;
-      if (spl_trie_->is_half_id(spl_idx)) {
-        // Get the full id list
-        dep_->id_num = spl_trie_->half_to_full(spl_idx, &(dep_->id_start));
-        assert(dep_->id_num > 0);
-      }
-
-      uint16 new_dmi_num;
-
-      new_dmi_num = extend_dmi(dep_, dmi);
-
-      if (new_dmi_num > 0) {
-        if (dmi_c_phrase_) {
-          dmi_pool_[dmi_pool_used_].c_phrase = 1;
-        }
-        matrix_[pys_decoded_len_].dmi_num += new_dmi_num;
-        dmi_pool_used_ += new_dmi_num;
-
-        if (!spl_trie_->is_half_id(spl_idx))
-          matrix_[pys_decoded_len_].dmi_has_full_id = 1;
-      }
-
-      // If get candiate lemmas, try to extend the path
-      if (lpi_total_ > 0) {
-        uint16 fr_row;
-        if (NULL == dmi) {
-          fr_row = oldrow;
+    // 3. Extend the DMI nodes of that old row. Each spelling id extends its
+    // own branch, so exact spellings and fuzzy alternatives compete normally.
+    for (uint16 spl_id_idx = 0; spl_id_idx < spl_ids_num; spl_id_idx++) {
+      uint16 spl_idx = spl_ids[spl_id_idx];
+      // + 1 is to extend an extra node from the root
+      for (PoolPosType dmi_pos = matrix_[oldrow].dmi_pos;
+           dmi_pos < matrix_[oldrow].dmi_pos + matrix_[oldrow].dmi_num + 1;
+           dmi_pos++) {
+        DictMatchInfo *dmi = dmi_pool_ + dmi_pos;
+        if (dmi_pos == matrix_[oldrow].dmi_pos + matrix_[oldrow].dmi_num) {
+          dmi = NULL;  // The last one, NULL means extending from the root.
         } else {
-          assert(oldrow >= dmi->splstr_len);
-          fr_row = oldrow - dmi->splstr_len;
+          // If the dmi is covered by the fixed arrange, ignore it.
+          if (fixed_hzs_ > 0 &&
+              pys_decoded_len_ - ext_len - dmi->splstr_len <
+              spl_start_[fixed_hzs_]) {
+            continue;
+          }
+          // If it is not in mode for composing phrase, and the source DMI node
+          // is marked for composing phrase, ignore this node.
+          if (dmi->c_phrase != 0 && !dmi_c_phrase_) {
+            continue;
+          }
         }
-        for (PoolPosType mtrx_nd_pos = matrix_[fr_row].mtrx_nd_pos;
-             mtrx_nd_pos < matrix_[fr_row].mtrx_nd_pos +
-             matrix_[fr_row].mtrx_nd_num;
-             mtrx_nd_pos++) {
-          MatrixNode *mtrx_nd = mtrx_nd_pool_ + mtrx_nd_pos;
 
-          extend_mtrx_nd(mtrx_nd, lpi_items_, lpi_total_,
-                         dmi_pool_used_ - new_dmi_num, pys_decoded_len_);
-          if (longest_ext == 0)
-            longest_ext = ext_len;
+        // For example, if "gao" is extended, "g ao" is not allowed.
+        // or "zh" has been passed, "z h" is not allowed.
+        // Both word and word-connection will be prevented.
+        if (longest_ext > ext_len) {
+          if (NULL == dmi && 0 == matrix_[oldrow].dmi_has_full_id) {
+            continue;
+          }
+
+          // "z h" is not allowed.
+          if (NULL != dmi && spl_trie_->is_half_id(dmi->spl_id)) {
+            continue;
+          }
         }
-      }
-    }  // for dmi_pos
+
+        dep_->splids_extended = 0;
+        if (NULL != dmi) {
+          uint16 prev_ids_num = dmi->dict_level;
+          if ((!dmi_c_phrase_ && prev_ids_num >= kMaxLemmaSize) ||
+              (dmi_c_phrase_ && prev_ids_num >=  kMaxRowNum)) {
+            continue;
+          }
+
+          DictMatchInfo *d = dmi;
+          while (d) {
+            dep_->splids[--prev_ids_num] = d->spl_id;
+            if ((PoolPosType)-1 == d->dmi_fr)
+              break;
+            d = dmi_pool_ + d->dmi_fr;
+          }
+          assert(0 == prev_ids_num);
+          dep_->splids_extended = dmi->dict_level;
+        }
+        dep_->splids[dep_->splids_extended] = spl_idx;
+        dep_->ext_len = ext_len;
+        dep_->splid_end_split = splid_end_split;
+
+        dep_->id_num = 1;
+        dep_->id_start = spl_idx;
+        if (spl_trie_->is_half_id(spl_idx)) {
+          // Get the full id list
+          dep_->id_num = spl_trie_->half_to_full(spl_idx, &(dep_->id_start));
+          assert(dep_->id_num > 0);
+        }
+
+        uint16 new_dmi_num;
+
+        new_dmi_num = extend_dmi(dep_, dmi);
+
+        if (new_dmi_num > 0) {
+          if (dmi_c_phrase_) {
+            dmi_pool_[dmi_pool_used_].c_phrase = 1;
+          }
+          matrix_[pys_decoded_len_].dmi_num += new_dmi_num;
+          dmi_pool_used_ += new_dmi_num;
+
+          if (!spl_trie_->is_half_id(spl_idx))
+            matrix_[pys_decoded_len_].dmi_has_full_id = 1;
+        }
+
+        // If get candiate lemmas, try to extend the path
+        if (lpi_total_ > 0) {
+          uint16 fr_row;
+          if (NULL == dmi) {
+            fr_row = oldrow;
+          } else {
+            assert(oldrow >= dmi->splstr_len);
+            fr_row = oldrow - dmi->splstr_len;
+          }
+          for (PoolPosType mtrx_nd_pos = matrix_[fr_row].mtrx_nd_pos;
+               mtrx_nd_pos < matrix_[fr_row].mtrx_nd_pos +
+               matrix_[fr_row].mtrx_nd_num;
+               mtrx_nd_pos++) {
+            MatrixNode *mtrx_nd = mtrx_nd_pool_ + mtrx_nd_pos;
+
+            extend_mtrx_nd(mtrx_nd, lpi_items_, lpi_total_,
+                           dmi_pool_used_ - new_dmi_num, pys_decoded_len_);
+            if (longest_ext == 0)
+              longest_ext = ext_len;
+          }
+        }
+      }  // for dmi_pos
+    }  // for spl_id_idx
   }  // for ext_len
   mtrx_nd_pool_used_ += matrix_[pys_decoded_len_].mtrx_nd_num;
 

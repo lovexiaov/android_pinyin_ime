@@ -17,10 +17,13 @@
 package com.android.inputmethod.pinyin;
 
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.Resources;
 import android.os.IBinder;
+import android.preference.PreferenceManager;
 import android.util.Log;
 import com.android.inputmethod.pinyin.common.Environment;
 import java.io.FileDescriptor;
@@ -40,6 +43,8 @@ public class PinyinDecoderService extends Service {
       byte fn_usr_dict[]);
 
   native static void nativeImSetMaxLens(int maxSpsLen, int maxHzsLen);
+
+  native static void nativeImSetFuzzyMask(int mask);
 
   native static boolean nativeImCloseDecoder();
 
@@ -93,6 +98,17 @@ public class PinyinDecoderService extends Service {
 
   native static int nativeSyncGetCapacity();
 
+  // Fuzzy Pinyin mask bits. Keep in sync with SpellingParser (splparser.h).
+  public static final int FUZZY_ZH_Z = 1 << 0;
+  public static final int FUZZY_CH_C = 1 << 1;
+  public static final int FUZZY_SH_S = 1 << 2;
+  public static final int FUZZY_N_L = 1 << 3;
+  public static final int FUZZY_F_H = 1 << 4;
+  public static final int FUZZY_R_L = 1 << 5;
+  public static final int FUZZY_AN_ANG = 1 << 6;
+  public static final int FUZZY_EN_ENG = 1 << 7;
+  public static final int FUZZY_IN_ING = 1 << 8;
+
   private final static int MAX_PATH_FILE_LENGTH = 100;
   private static boolean inited = false;
   private static boolean sNativeLoaded = false;
@@ -106,6 +122,42 @@ public class PinyinDecoderService extends Service {
     } catch (UnsatisfiedLinkError ule) {
       Log.e("PinyinDecoderService", "WARNING: Could not load jni_pinyinime natives", ule);
     }
+  }
+
+  /**
+   * Reads the fuzzy Pinyin settings and builds the native bit mask.
+   */
+  public static int readFuzzyMask(Context context) {
+    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+    int mask = 0;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_zh_z), true))
+      mask |= FUZZY_ZH_Z;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_ch_c), true))
+      mask |= FUZZY_CH_C;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_sh_s), true))
+      mask |= FUZZY_SH_S;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_n_l), true))
+      mask |= FUZZY_N_L;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_f_h), false))
+      mask |= FUZZY_F_H;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_r_l), false))
+      mask |= FUZZY_R_L;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_an_ang), true))
+      mask |= FUZZY_AN_ANG;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_en_eng), true))
+      mask |= FUZZY_EN_ENG;
+    if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_in_ing), true))
+      mask |= FUZZY_IN_ING;
+    return mask;
+  }
+
+  /**
+   * Applies the fuzzy Pinyin settings to the native decoder. The decoder and
+   * the settings UI share one process, so no IPC is required.
+   */
+  public static void applyFuzzyMaskFromPrefs(Context context) {
+    if (!sNativeLoaded) return;
+    nativeImSetFuzzyMask(readFuzzyMask(context));
   }
 
   // Get file name of the specified dictionary
@@ -180,6 +232,7 @@ public class PinyinDecoderService extends Service {
     }
 
     initPinyinEngine();
+    applyFuzzyMaskFromPrefs(this);
   }
 
   @Override public void onDestroy() {

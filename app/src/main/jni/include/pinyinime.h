@@ -75,6 +75,12 @@ extern "C" {
   void im_flush_cache();
 
   /**
+   * Set the mask of enabled fuzzy Pinyin pairs. See SpellingParser for the
+   * bit definitions. The mask is process wide and survives decoder restarts.
+   */
+  void im_set_fuzzy_mask(int mask);
+
+  /**
    * Use a spelling string(Pinyin string) to search. The engine will try to do
    * an incremental search based on its previous search result, so if the new
    * string has the same prefix with the previous one stored in the decoder,

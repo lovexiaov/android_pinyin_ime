@@ -37,6 +37,54 @@
       android:summaryOn="@string/setting_enabled"
       android:summaryOff="@string/setting_disabled"/>
     
+    <PreferenceCategory android:title="@string/setting_fuzzy_title">
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_zh_z"
+        android:title="@string/setting_fuzzy_zh_z_title"
+        android:persistent="true"
+        android:defaultValue="true"/>
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_ch_c"
+        android:title="@string/setting_fuzzy_ch_c_title"
+        android:persistent="true"
+        android:defaultValue="true"/>
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_sh_s"
+        android:title="@string/setting_fuzzy_sh_s_title"
+        android:persistent="true"
+        android:defaultValue="true"/>
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_n_l"
+        android:title="@string/setting_fuzzy_n_l_title"
+        android:persistent="true"
+        android:defaultValue="true"/>
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_f_h"
+        android:title="@string/setting_fuzzy_f_h_title"
+        android:persistent="true"
+        android:defaultValue="false"/>
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_r_l"
+        android:title="@string/setting_fuzzy_r_l_title"
+        android:persistent="true"
+        android:defaultValue="false"/>
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_an_ang"
+        android:title="@string/setting_fuzzy_an_ang_title"
+        android:persistent="true"
+        android:defaultValue="true"/>
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_en_eng"
+        android:title="@string/setting_fuzzy_en_eng_title"
+        android:persistent="true"
+        android:defaultValue="true"/>
+      <CheckBoxPreference
+        android:key="@string/setting_fuzzy_in_ing"
+        android:title="@string/setting_fuzzy_in_ing_title"
+        android:persistent="true"
+        android:defaultValue="true"/>
+    </PreferenceCategory>
+
     <!-- Remove following entry to unbundle Google functionality -->
     <PreferenceScreen
       android:title="@string/setting_others"
