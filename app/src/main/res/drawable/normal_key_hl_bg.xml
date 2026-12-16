@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pressed state of a letter key. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+  android:shape="rectangle">
+  <solid android:color="@color/key_background_pressed" />
+  <corners android:radius="@dimen/key_corner_radius" />
+</shape>

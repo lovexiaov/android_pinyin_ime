@@ -15,7 +15,7 @@
 -->
 <com.android.inputmethod.pinyin.ui.CandidatesContainer xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/candidates_container"
-  android:background="#fff"
+  android:background="@drawable/candidates_area_bg"
   android:orientation="horizontal"
   android:layout_width="0dip"
   android:layout_height="0dip">
@@ -23,6 +23,7 @@
   <ImageButton android:id="@+id/arrow_left_btn"
     android:background="@drawable/arrow_bg"
     android:src="@drawable/arrow_left"
+    android:visibility="invisible"
     android:layout_height="match_parent"
     android:layout_width="30dip"
     android:clickable="true"
@@ -31,6 +32,7 @@
   <ImageButton android:id="@+id/arrow_right_btn"
     android:background="@drawable/arrow_bg"
     android:src="@drawable/arrow_right"
+    android:visibility="invisible"
     android:layout_width="30dip"
     android:layout_height="match_parent"
     android:clickable="true"

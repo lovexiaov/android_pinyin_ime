@@ -15,8 +15,8 @@
 -->
 <skb_template
   skb_bg="@drawable/skb_bg"
-  key_xmargin="0%p"
-  key_ymargin="0%p"
+  key_xmargin="0.4%p"
+  key_ymargin="0.6%p"
   balloon_bg="@drawable/key_balloon_bg"
   popup_bg="@drawable/miniskb_bg"
   color="@color/label_color"
@@ -32,8 +32,9 @@
   <!-- Function key -->
   <key_type
     id="1"
-    bg="@drawable/normal_key_bg"
-    hlbg="@drawable/normal_key_hl_bg"/>
+    bg="@drawable/function_key_bg"
+    hlbg="@drawable/function_key_hl_bg"
+    color_highlight="@color/label_color_hl0"/>
 
   <!-- Light key, light is off -->
   <key_type
@@ -66,9 +67,8 @@
   <key_icon code="62" icon="@drawable/space_icon"
     icon_popup="@drawable/space_popup_icon"/>
 
-  <!-- Default icons for delete key -->
-  <key_icon code="67" icon="@drawable/delete_icon"
-    icon_popup="@drawable/delete_popup_icon"/>
+  <!-- Delete key: the old AOSP asset had "DEL" baked into the bitmap, so the
+       key now uses a text label instead of an icon. -->
 
   <!--code 对应 <key-icon> 节点中的 code；key_type 对应 <key_type> 节点中的 id-->
   <!-- Default key definition -->
@@ -97,7 +97,7 @@
   <!-- Delete key.-->
   <key id="3" start_pos_x="85.715%p" start_pos_y="50%p"
       width="14.286%p" height="25%p" code="67" key_type="1"
-      repeat="true"/>
+      label="删除" repeat="true"/>
 
   <!-- Symbol-switching key (off-mode).-->
   <key id="4" code="-3" start_pos_x="20%p" start_pos_y="75%p"

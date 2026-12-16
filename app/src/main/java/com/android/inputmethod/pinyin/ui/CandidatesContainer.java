@@ -17,6 +17,8 @@
 package com.android.inputmethod.pinyin.ui;
 
 import android.content.Context;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.util.AttributeSet;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
@@ -52,14 +54,9 @@ interface ArrowUpdater {
 public class CandidatesContainer extends RelativeLayout
     implements OnTouchListener, AnimationListener, ArrowUpdater {
   /**
-   * Alpha value to show an enabled arrow.
+   * Tint applied to the dark arrow assets so they read on the dark strip.
    */
-  private static int ARROW_ALPHA_ENABLED = 0xff;
-
-  /**
-   * Alpha value to show an disabled arrow.
-   */
-  private static int ARROW_ALPHA_DISABLED = 0x40;
+  private static final int ARROW_COLOR = 0xff9a9aa2;
 
   /**
    * Animation time to show a new candidate view and dismiss the old one.
@@ -178,6 +175,13 @@ public class CandidatesContainer extends RelativeLayout
     mRightArrowBtn = (ImageButton) findViewById(R.id.arrow_right_btn);
     mLeftArrowBtn.setOnTouchListener(this);
     mRightArrowBtn.setOnTouchListener(this);
+
+    // The arrow assets are dark glyphs on transparency. Recolour them so they
+    // stay visible on the dark candidate strip.
+    mLeftArrowBtn.setColorFilter(new PorterDuffColorFilter(
+        ARROW_COLOR, PorterDuff.Mode.SRC_IN));
+    mRightArrowBtn.setColorFilter(new PorterDuffColorFilter(
+        ARROW_COLOR, PorterDuff.Mode.SRC_IN));
 
     mFlipper = (ViewFlipper) findViewById(R.id.candidate_flipper);
     mFlipper.setMeasureAllChildren(true);
@@ -347,11 +351,9 @@ public class CandidatesContainer extends RelativeLayout
 
   private void enableArrow(ImageButton arrowBtn, boolean enabled) {
     arrowBtn.setEnabled(enabled);
-    if (enabled) {
-      arrowBtn.setAlpha(ARROW_ALPHA_ENABLED);
-    } else {
-      arrowBtn.setAlpha(ARROW_ALPHA_DISABLED);
-    }
+    // An arrow that cannot be used is not just dimmed but hidden, so the
+    // idle strip stays clean.
+    showArrow(arrowBtn, enabled);
   }
 
   private void showArrow(ImageButton arrowBtn, boolean show) {

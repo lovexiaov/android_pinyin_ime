@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Function keys: one step darker so the letter block stays dominant. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+  android:shape="rectangle">
+  <solid android:color="@color/key_background_function" />
+  <corners android:radius="@dimen/key_corner_radius" />
+</shape>

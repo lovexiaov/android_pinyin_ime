@@ -992,6 +992,7 @@ public class PinyinIME extends InputMethodService {
       updateIcon(mInputModeSwitcher.switchModeForUserKey(keyCode));
       resetToIdleState(false);
       mSkbContainer.updateInputMode();
+      updateCandidatesVisibility();
     } else {
       if (sKey.isKeyCodeKey()) {
         KeyEvent eDown = new KeyEvent(0, 0, KeyEvent.ACTION_DOWN, keyCode, 0, 0, 0, 0,
@@ -1091,6 +1092,21 @@ public class PinyinIME extends InputMethodService {
     }
   }
 
+  /**
+   * The candidate strip only carries Pinyin candidates. In English, symbol
+   * and emoticon layouts it would be an empty row, so it is removed instead
+   * of being left as a blank stripe above the keyboard. The height change is
+   * limited to explicit mode switches, so it never makes the keyboard jump
+   * in the middle of typing.
+   */
+  private void updateCandidatesVisibility() {
+    if (null == mCandidatesContainer) return;
+    int target = mInputModeSwitcher.isChineseText() ? View.VISIBLE : View.GONE;
+    if (mCandidatesContainer.getVisibility() != target) {
+      mCandidatesContainer.setVisibility(target);
+    }
+  }
+
   private void updateIcon(int iconId) {
     if (iconId > 0) {
       showStatusIcon(iconId);
@@ -1115,11 +1131,12 @@ public class PinyinIME extends InputMethodService {
     // view so that layout and touch coordinates always agree.
     final LinearLayout inputView = new LinearLayout(this);
     inputView.setOrientation(LinearLayout.VERTICAL);
-    inputView.setBackgroundColor(0xff191919);
+    inputView.setBackgroundColor(getResources().getColor(R.color.keyboard_background));
     inputView.addView(mCandidatesContainer, new LinearLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     inputView.addView(mSkbContainer, new LinearLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+    updateCandidatesVisibility();
 
     // Apps targeting API 35+ are edge-to-edge by default, and that includes
     // the IME window: the navigation bar no longer adds padding below the
@@ -1170,6 +1187,7 @@ public class PinyinIME extends InputMethodService {
     updateIcon(mInputModeSwitcher.requestInputWithSkb(editorInfo));
     resetToIdleState(false);
     mSkbContainer.updateInputMode();
+    updateCandidatesVisibility();
     if (null != mClipboardHistory) {
       // Pick up whatever was copied while this IME was in the background.
       mClipboardHistory.captureCurrent();

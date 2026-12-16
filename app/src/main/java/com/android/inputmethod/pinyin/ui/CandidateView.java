@@ -148,6 +148,12 @@ public class CandidateView extends View {
   private int mNormalCandidateColor;
 
   /**
+   * Color to draw the default (first) candidate, which the user commits most
+   * of the time.
+   */
+  private int mFirstCandidateColor;
+
+  /**
    * Color to draw the active(highlighted) candidates, including candidates
    * from IME and candidates from application.
    */
@@ -239,9 +245,13 @@ public class CandidateView extends View {
 
     mActiveCellDrawable = r.getDrawable(R.drawable.candidate_hl_bg);
     mSeparatorDrawable = r.getDrawable(R.drawable.candidates_vertical_line);
+    // The separator is a light greyscale line; fade it so it only hints at the
+    // cell boundaries on the dark strip.
+    mSeparatorDrawable.setAlpha(0x24);
     mCandidateMargin = r.getDimension(R.dimen.candidate_margin_left_right);
 
     mImeCandidateColor = r.getColor(R.color.candidate_color);
+    mFirstCandidateColor = r.getColor(R.color.candidate_first_color);
     mRecommendedCandidateColor = r.getColor(R.color.recommended_candidate_color);
     mNormalCandidateColor = mImeCandidateColor;
     mActiveCandidateColor = r.getColor(R.color.active_candidate_color);
@@ -542,10 +552,18 @@ public class CandidateView extends View {
       }
       if (mActiveCandInPage == i && mEnableActiveHighlight) {
         mCandidatesPaint.setColor(mActiveCandidateColor);
+        mCandidatesPaint.setFakeBoldText(false);
+      } else if (0 == pStart + i) {
+        // The default candidate is the one the user will commit most often,
+        // so give it a little more weight than the rest.
+        mCandidatesPaint.setColor(mFirstCandidateColor);
+        mCandidatesPaint.setFakeBoldText(true);
       } else {
         mCandidatesPaint.setColor(mNormalCandidateColor);
+        mCandidatesPaint.setFakeBoldText(false);
       }
       canvas.drawText(cand, xPos + centerOffset, yPos, mCandidatesPaint);
+      mCandidatesPaint.setFakeBoldText(false);
 
       // Candidate and right margin
       xPos += candidateWidth + candMargin;

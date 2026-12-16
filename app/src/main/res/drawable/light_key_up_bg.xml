@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Symbol page key, active toggle state: accent tinted. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+  android:shape="rectangle">
+  <solid android:color="@color/key_background_accent" />
+  <corners android:radius="@dimen/key_corner_radius" />
+</shape>

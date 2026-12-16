@@ -14,14 +14,27 @@
      limitations under the License.
 -->
 <resources>
-    <color name="label_color">#ffffffff</color>
+    <!-- Keyboard surface -->
+    <color name="keyboard_background">#ff1b1b1f</color>
+    <color name="key_background">#ff2c2c31</color>
+    <color name="key_background_function">#ff232327</color>
+    <color name="key_background_pressed">#ff3d4d71</color>
+    <color name="key_background_accent">#ff2b3a57</color>
+    <color name="divider">#ff2e2e33</color>
+    <color name="accent">#ff4c8dff</color>
+
+    <!-- Key labels -->
+    <color name="label_color">#ffe8e8ea</color>
     <color name="label_color_hl0">#ffffffff</color>
-    <color name="balloon_color">#ff000000</color>
-    <color name="candidate_color">#ff000000</color>
-    <color name="active_candidate_color">#ff000000</color>
-    <color name="recommended_candidate_color">#ffe35900</color>
-    <color name="footnote_color">#ff343233</color>
-    <color name="composing_color">#ff000000</color>
+    <color name="balloon_color">#ffffffff</color>
+
+    <!-- Candidate strip -->
+    <color name="candidate_color">#ffe8e8ea</color>
+    <color name="candidate_first_color">#ffffffff</color>
+    <color name="active_candidate_color">#ffffffff</color>
+    <color name="recommended_candidate_color">#ff4c8dff</color>
+    <color name="footnote_color">#ff8a8a90</color>
+    <color name="composing_color">#ff8a8a90</color>
     <color name="composing_color_hl">#ffffffff</color>
-    <color name="composing_color_idle">#ff777777</color>
+    <color name="composing_color_idle">#ff77777d</color>
 </resources>
