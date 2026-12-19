@@ -27,12 +27,16 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
  * A small, fully local clipboard history. It listens for clipboard changes
  * while the IME is alive, de-duplicates entries and keeps the most recent
  * {@link #MAX_ENTRIES} items in SharedPreferences so they survive restarts.
+ * Entries can be pinned to the top; pinned items are kept ahead of unpinned
+ * items when the history is trimmed.
  *
  * Nothing leaves the device: there is no network access in this app.
  */
@@ -49,10 +53,12 @@ public class ClipboardHistoryManager implements ClipboardManager.OnPrimaryClipCh
   public static class Entry {
     public final String text;
     public final long time;
+    public boolean pinned;
 
-    Entry(String text, long time) {
+    Entry(String text, long time, boolean pinned) {
       this.text = text;
       this.time = time;
+      this.pinned = pinned;
     }
   }
 
@@ -78,6 +84,7 @@ public class ClipboardHistoryManager implements ClipboardManager.OnPrimaryClipCh
     mClipboardManager = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
     mPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     load();
+    sortEntries();
   }
 
   public void startListening() {
@@ -122,16 +129,18 @@ public class ClipboardHistoryManager implements ClipboardManager.OnPrimaryClipCh
     if (text.length() > MAX_ENTRY_LENGTH) {
       text = text.substring(0, MAX_ENTRY_LENGTH);
     }
-    if (!mEntries.isEmpty() && text.equals(mEntries.get(0).text)) {
-      return;
-    }
+    boolean wasPinned = false;
     for (int i = mEntries.size() - 1; i >= 0; i--) {
-      if (text.equals(mEntries.get(i).text)) mEntries.remove(i);
+      if (text.equals(mEntries.get(i).text)) {
+        wasPinned = mEntries.get(i).pinned;
+        mEntries.remove(i);
+      }
     }
-    mEntries.add(0, new Entry(text, System.currentTimeMillis()));
-    while (mEntries.size() > MAX_ENTRIES) {
-      mEntries.remove(mEntries.size() - 1);
-    }
+    long now = System.currentTimeMillis();
+    if (now <= 0) now = 1;
+    mEntries.add(new Entry(text, now, wasPinned));
+    sortEntries();
+    trimToLimit();
     save();
   }
 
@@ -139,9 +148,64 @@ public class ClipboardHistoryManager implements ClipboardManager.OnPrimaryClipCh
     return new ArrayList<Entry>(mEntries);
   }
 
+  /** Removes one clip. Returns true if an entry was removed. */
+  public boolean removeEntry(String text) {
+    if (null == text) return false;
+    for (int i = mEntries.size() - 1; i >= 0; i--) {
+      if (text.equals(mEntries.get(i).text)) {
+        mEntries.remove(i);
+        save();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Pins or unpins a clip, keeping pinned items at the top of the list. */
+  public boolean setPinned(String text, boolean pinned) {
+    if (null == text) return false;
+    for (Entry entry : mEntries) {
+      if (text.equals(entry.text)) {
+        if (entry.pinned == pinned) return true;
+        entry.pinned = pinned;
+        sortEntries();
+        trimToLimit();
+        save();
+        return true;
+      }
+    }
+    return false;
+  }
+
   public void clear() {
     mEntries.clear();
+    mLastCaptured = null;
     save();
+  }
+
+  private void sortEntries() {
+    Collections.sort(mEntries, new Comparator<Entry>() {
+      @Override public int compare(Entry a, Entry b) {
+        if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+        if (a.time == b.time) return 0;
+        return a.time > b.time ? -1 : 1;
+      }
+    });
+  }
+
+  /** Keeps at most MAX_ENTRIES, dropping the oldest unpinned clips first. */
+  private void trimToLimit() {
+    while (mEntries.size() > MAX_ENTRIES) {
+      int removeIndex = -1;
+      for (int i = mEntries.size() - 1; i >= 0; i--) {
+        if (!mEntries.get(i).pinned) {
+          removeIndex = i;
+          break;
+        }
+      }
+      if (removeIndex < 0) removeIndex = mEntries.size() - 1;
+      mEntries.remove(removeIndex);
+    }
   }
 
   private void load() {
@@ -153,7 +217,8 @@ public class ClipboardHistoryManager implements ClipboardManager.OnPrimaryClipCh
         JSONObject item = array.getJSONObject(i);
         String text = item.optString("text", null);
         if (!TextUtils.isEmpty(text)) {
-          mEntries.add(new Entry(text, item.optLong("time", 0)));
+          mEntries.add(new Entry(text, item.optLong("time", 0),
+              item.optBoolean("pinned", false)));
         }
       }
     } catch (Exception e) {
@@ -168,6 +233,7 @@ public class ClipboardHistoryManager implements ClipboardManager.OnPrimaryClipCh
         JSONObject item = new JSONObject();
         item.put("text", entry.text);
         item.put("time", entry.time);
+        item.put("pinned", entry.pinned);
         array.put(item);
       }
       mPrefs.edit().putString(KEY_ENTRIES, array.toString()).apply();

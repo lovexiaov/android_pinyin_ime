@@ -39,7 +39,7 @@ public class EnglishInputProcessor {
     keyChar = 0;
     if (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z) {
       keyChar = keyCode - KeyEvent.KEYCODE_A + 'a';
-      if (upperCase) {
+      if (upperCase || isSentenceStart(inputContext)) {
         keyChar = keyChar + 'A' - 'a';
       }
     } else if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
@@ -87,5 +87,39 @@ public class EnglishInputProcessor {
     inputContext.commitText(result, result.length());
     mLastKeyCode = keyCode;
     return true;
+  }
+
+  /**
+   * Double-space inserts a period and a space in English mode when the
+   * character before the trailing space is a word character.
+   */
+  public boolean processDoubleSpacePeriod(InputConnection inputContext) {
+    if (null == inputContext) return false;
+    CharSequence before = inputContext.getTextBeforeCursor(2, 0);
+    if (null == before || before.length() < 2) return false;
+    int len = before.length();
+    if (before.charAt(len - 1) != ' ') return false;
+    char prev = before.charAt(len - 2);
+    if (Character.isLetterOrDigit(prev)
+        || prev == ')' || prev == ']' || prev == '"' || prev == '\'') {
+      inputContext.deleteSurroundingText(1, 0);
+      inputContext.commitText(". ", 1);
+      return true;
+    }
+    return false;
+  }
+
+  /** True when the cursor is at the start of a sentence or an empty field. */
+  public static boolean isSentenceStart(InputConnection inputContext) {
+    if (null == inputContext) return false;
+    CharSequence before = inputContext.getTextBeforeCursor(32, 0);
+    if (null == before) return false;
+    int i = before.length() - 1;
+    while (i >= 0 && (before.charAt(i) == ' ' || before.charAt(i) == '\t')) {
+      i--;
+    }
+    if (i < 0) return true;
+    char c = before.charAt(i);
+    return c == '\n' || c == '.' || c == '!' || c == '?';
   }
 }

@@ -37,8 +37,16 @@
                 <meta-data android:name="android.view.im" android:resource="@xml/method" />
             </service>
 
+            <activity android:name=".PhraseEditActivity"
+                android:label="@string/tool_tab_phrases"
+                android:theme="@style/EditorTheme"
+                android:windowSoftInputMode="stateVisible|adjustResize"
+                android:exported="false">
+            </activity>
+
             <activity android:name=".setting.SettingsActivity"
                 android:label="@string/ime_settings_activity_name"
+                android:theme="@style/SettingsTheme"
                 android:exported="true">
                 <intent-filter>
                     <action android:name="android.intent.action.MAIN"/>

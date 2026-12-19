@@ -16,27 +16,44 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     android:title="@string/setting">
 
-    <CheckBoxPreference
-      android:key="@string/setting_sound_key"
-      android:title="@string/setting_sound_key_title"
-      android:persistent="true"
-      android:summaryOn="@string/setting_enabled"
-      android:summaryOff="@string/setting_disabled"/>
+    <PreferenceCategory android:title="@string/setting_input_category">
+      <CheckBoxPreference
+        android:key="@string/setting_sound_key"
+        android:title="@string/setting_sound_key_title"
+        android:persistent="true"
+        android:summaryOn="@string/setting_enabled"
+        android:summaryOff="@string/setting_disabled"/>
 
-    <CheckBoxPreference
-      android:key="@string/setting_vibrate_key"
-      android:title="@string/setting_vibrate_title"
-      android:persistent="false"
-      android:summaryOn="@string/setting_enabled"
-      android:summaryOff="@string/setting_disabled"/>
+      <CheckBoxPreference
+        android:key="@string/setting_vibrate_key"
+        android:title="@string/setting_vibrate_title"
+        android:persistent="false"
+        android:summaryOn="@string/setting_enabled"
+        android:summaryOff="@string/setting_disabled"/>
 
-    <CheckBoxPreference 
-      android:key="@string/setting_prediction_key" 
-      android:title="@string/setting_prediction_title"
-      android:persistent="true"
-      android:summaryOn="@string/setting_enabled"
-      android:summaryOff="@string/setting_disabled"/>
-    
+      <CheckBoxPreference
+        android:key="@string/setting_prediction_key"
+        android:title="@string/setting_prediction_title"
+        android:persistent="true"
+        android:summaryOn="@string/setting_enabled"
+        android:summaryOff="@string/setting_disabled"/>
+
+      <ListPreference
+        android:key="@string/setting_keyboard_height_key"
+        android:title="@string/setting_keyboard_height_title"
+        android:entries="@array/keyboard_height_entries"
+        android:entryValues="@array/keyboard_height_values"
+        android:defaultValue="1.0"
+        android:persistent="true"/>
+
+      <CheckBoxPreference
+        android:key="@string/setting_auto_collapse_key"
+        android:title="@string/setting_auto_collapse_title"
+        android:summary="@string/setting_auto_collapse_summary"
+        android:defaultValue="false"
+        android:persistent="true"/>
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/setting_fuzzy_title">
       <CheckBoxPreference
         android:key="@string/setting_fuzzy_zh_z"
@@ -85,19 +102,19 @@
         android:defaultValue="true"/>
     </PreferenceCategory>
 
-    <!-- Remove following entry to unbundle Google functionality -->
-    <PreferenceScreen
-      android:title="@string/setting_others"
-      android:summary="@string/setting_others_summary"
-      android:key="@string/setting_advanced_key">
-      <intent android:action="com.android.inputmethod.pinyingoogleservice.SETTINGS" />
-    </PreferenceScreen>
-
-	<Preference
-      android:key="@string/setting_switch_key"
-      style="?android:preferenceInformationStyle"
-      android:title="@string/setting_switch_title"
-      android:persistent="false"
-      android:summary="@string/setting_switch_shift_space_title"/>
-     
+    <PreferenceCategory android:title="@string/setting_data_category">
+      <Preference
+        android:key="@string/setting_clear_clipboard_key"
+        android:title="@string/setting_clear_clipboard_title"
+        android:persistent="false"/>
+      <Preference
+        android:key="@string/setting_clear_phrases_key"
+        android:title="@string/setting_clear_phrases_title"
+        android:persistent="false"/>
+      <Preference
+        android:key="@string/setting_clear_learning_key"
+        android:title="@string/setting_clear_learning_title"
+        android:summary="@string/setting_clear_learning_summary"
+        android:persistent="false"/>
+    </PreferenceCategory>
 </PreferenceScreen>

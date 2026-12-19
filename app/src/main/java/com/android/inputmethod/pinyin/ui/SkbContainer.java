@@ -22,8 +22,10 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnTouchListener;
@@ -187,6 +189,21 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
   private Context mContext;
 
+  // Key gestures: slide on space to move the cursor, slide on delete to
+  // clear the editor (up) or restore it (down).
+  private static final int KEY_GESTURE_NONE = 0;
+  private static final int KEY_GESTURE_SPACE = 1;
+  private static final int KEY_GESTURE_DELETE = 2;
+  private int mKeyGesture = KEY_GESTURE_NONE;
+  private boolean mGestureActive = false;
+  private boolean mDeleteSwipeTriggered = false;
+  private float mGestureDownX;
+  private float mGestureDownY;
+  private float mLastGestureX;
+  private float mSlideAccumX;
+  private int mSlideStepPx;
+  private int mDeleteThresholdPx;
+
   public SkbContainer(Context context, AttributeSet attrs) {
     super(context, attrs);
     mContext = context;
@@ -291,6 +308,109 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     }
     mMajorView.setBalloonHint(mBalloonOnKey, mBalloonPopup, false);
     mMajorView.invalidate();
+  }
+
+  /** Rebuilds the keyboard after a layout-affecting setting changed. */
+  public void refreshSkbLayout() {
+    if (null == mInputModeSwitcher) return;
+    SkbPool.getInstance().resetCachedSkb();
+    mSkbLayout = 0;
+    updateInputMode();
+    requestLayout();
+    invalidate();
+  }
+
+  /** Resets any in-progress key gesture and stops long-press timers. */
+  public void cancelKeyGesture() {
+    mKeyGesture = KEY_GESTURE_NONE;
+    mGestureActive = false;
+    mDeleteSwipeTriggered = false;
+    mSlideAccumX = 0;
+    mWaitForTouchUp = false;
+    resetKeyPress(0);
+  }
+
+  private void beginKeyGesture(int x, int y) {
+    mKeyGesture = KEY_GESTURE_NONE;
+    mGestureActive = false;
+    mDeleteSwipeTriggered = false;
+    mSlideAccumX = 0;
+    mGestureDownX = x;
+    mGestureDownY = y;
+    mLastGestureX = x;
+    if (null == mSoftKeyDown || mPopupSkbShow) return;
+    if (!mSoftKeyDown.isKeyCodeKey()) return;
+    int keyCode = mSoftKeyDown.getKeyCode();
+    if (KeyEvent.KEYCODE_SPACE == keyCode) {
+      if ((mService instanceof PinyinIME)
+          && ((PinyinIME) mService).canSlideCursor()) {
+        mKeyGesture = KEY_GESTURE_SPACE;
+        mSlideStepPx = Math.max(1, (int) (mSoftKeyDown.width() * 0.35f));
+      }
+    } else if (KeyEvent.KEYCODE_DEL == keyCode) {
+      mKeyGesture = KEY_GESTURE_DELETE;
+      mDeleteThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.55f));
+    }
+  }
+
+  private boolean handleKeyGestureMove(int x, int y) {
+    if (KEY_GESTURE_NONE == mKeyGesture || !(mService instanceof PinyinIME)) {
+      return false;
+    }
+    PinyinIME ime = (PinyinIME) mService;
+    if (KEY_GESTURE_SPACE == mKeyGesture) {
+      if (!mGestureActive) {
+        if (Math.abs(x - mGestureDownX) < mSlideStepPx) return false;
+        mGestureActive = true;
+        mDiscardEvent = true;
+        mWaitForTouchUp = false;
+        mLongPressTimer.removeTimer();
+        mSlideAccumX = x - mGestureDownX;
+      } else {
+        mSlideAccumX += x - mLastGestureX;
+      }
+      mLastGestureX = x;
+      while (mSlideAccumX >= mSlideStepPx) {
+        if (!ime.moveCursorBy(1)) {
+          mSlideAccumX = 0;
+          break;
+        }
+        mSlideAccumX -= mSlideStepPx;
+      }
+      while (mSlideAccumX <= -mSlideStepPx) {
+        if (!ime.moveCursorBy(-1)) {
+          mSlideAccumX = 0;
+          break;
+        }
+        mSlideAccumX += mSlideStepPx;
+      }
+      return true;
+    }
+    if (KEY_GESTURE_DELETE == mKeyGesture) {
+      if (!mDeleteSwipeTriggered) {
+        if (mGestureDownY - y >= mDeleteThresholdPx) {
+          mDeleteSwipeTriggered = true;
+          mGestureActive = true;
+          mDiscardEvent = true;
+          mWaitForTouchUp = false;
+          mLongPressTimer.removeTimer();
+          if (null != mSkv) mSkv.resetKeyPress(0);
+          ime.handleDeleteGestureUp();
+        } else if (y - mGestureDownY >= mDeleteThresholdPx) {
+          mDeleteSwipeTriggered = true;
+          mGestureActive = true;
+          mDiscardEvent = true;
+          mWaitForTouchUp = false;
+          mLongPressTimer.removeTimer();
+          if (null != mSkv) mSkv.resetKeyPress(0);
+          ime.handleDeleteGestureDown();
+        }
+      }
+      // Absorb movement on the delete key so it does not slide onto another
+      // key before the swipe threshold is reached.
+      return true;
+    }
+    return false;
   }
 
   private void responseKeyEvent(SoftKey sKey) {
@@ -417,6 +537,11 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     // Bias correction
     y = y + mYBiasCorrection;
 
+    if (event.getAction() == MotionEvent.ACTION_MOVE
+        && handleKeyGestureMove(x, y)) {
+      return true;
+    }
+
     // Ignore short-distance movement event to get better performance.
     if (event.getAction() == MotionEvent.ACTION_MOVE) {
       if (Math.abs(x - mXLast) <= MOVE_TOLERANCE && Math.abs(y - mYLast) <= MOVE_TOLERANCE) {
@@ -450,6 +575,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
               mSkv.onKeyPress(x - mSkvPosInContainer[0], y - mSkvPosInContainer[1], mLongPressTimer,
                   false);
         }
+        beginKeyGesture(x, y);
         break;
 
       case MotionEvent.ACTION_MOVE:
@@ -485,6 +611,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
       case MotionEvent.ACTION_UP:
         if (mDiscardEvent) {
           resetKeyPress(0);
+          cancelKeyGesture();
           break;
         }
 
@@ -504,9 +631,12 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
           dismissPopupSkb();
         }
         mPopupSkbNoResponse = false;
+        cancelKeyGesture();
         break;
 
       case MotionEvent.ACTION_CANCEL:
+        cancelKeyGesture();
+        resetKeyPress(0);
         break;
     }
 

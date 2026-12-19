@@ -21,6 +21,8 @@ import android.content.res.Configuration;
 import android.view.Display;
 import android.view.WindowManager;
 
+import com.android.inputmethod.pinyin.setting.Settings;
+
 /**
  * Global environment configurations for showing soft keyboard and candidate
  * view. All original dimension values are defined in float, and the real size
@@ -104,6 +106,7 @@ public class Environment {
   private int mFunctionBalloonTextSize;
   private Configuration mConfig = new Configuration();
   private boolean mDebug = false;
+  private float mKeyHeightScale = 1.0f;
 
   private Environment() {
   }
@@ -116,31 +119,68 @@ public class Environment {
   }
 
   public void onConfigurationChanged(Configuration newConfig, Context context) {
-    if (mConfig.orientation != newConfig.orientation) {
+    if (mConfig.orientation != newConfig.orientation || mScreenWidth == 0) {
       WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
       Display d = wm.getDefaultDisplay();
       mScreenWidth = d.getWidth();
       mScreenHeight = d.getHeight();
-
-      int scale;
-      if (mScreenHeight > mScreenWidth) {
-        mKeyHeight = (int) (mScreenHeight * KEY_HEIGHT_RATIO_PORTRAIT);
-        mCandidatesAreaHeight = (int) (mScreenHeight * CANDIDATES_AREA_HEIGHT_RATIO_PORTRAIT);
-        scale = mScreenWidth;
-      } else {
-        mKeyHeight = (int) (mScreenHeight * KEY_HEIGHT_RATIO_LANDSCAPE);
-        mCandidatesAreaHeight = (int) (mScreenHeight * CANDIDATES_AREA_HEIGHT_RATIO_LANDSCAPE);
-        scale = mScreenHeight;
-      }
-      mNormalKeyTextSize = (int) (scale * NORMAL_KEY_TEXT_SIZE_RATIO);
-      mFunctionKeyTextSize = (int) (scale * FUNCTION_KEY_TEXT_SIZE_RATIO);
-      mNormalBalloonTextSize = (int) (scale * NORMAL_BALLOON_TEXT_SIZE_RATIO);
-      mFunctionBalloonTextSize = (int) (scale * FUNCTION_BALLOON_TEXT_SIZE_RATIO);
-      mKeyBalloonWidthPlus = (int) (scale * KEY_BALLOON_WIDTH_PLUS_RATIO);
-      mKeyBalloonHeightPlus = (int) (scale * KEY_BALLOON_HEIGHT_PLUS_RATIO);
+      mKeyHeightScale = readKeyboardHeightScale(context);
+      computeSizes();
     }
 
     mConfig.updateFrom(newConfig);
+  }
+
+  /**
+   * Re-reads the keyboard height preference without recreating the IME.
+   * Returns true if the height changed and the keyboard layout should be
+   * rebuilt.
+   */
+  public boolean reloadKeyboardHeight(Context context) {
+    if (mScreenWidth == 0) {
+      mKeyHeightScale = readKeyboardHeightScale(context);
+      return false;
+    }
+    float scale = readKeyboardHeightScale(context);
+    if (Math.abs(scale - mKeyHeightScale) < 0.001f) return false;
+    mKeyHeightScale = scale;
+    computeSizes();
+    return true;
+  }
+
+  public int getKeyHeightScalePercent() {
+    return Math.round(mKeyHeightScale * 100f);
+  }
+
+  private static float readKeyboardHeightScale(Context context) {
+    float scale = 1.0f;
+    try {
+      scale = Float.parseFloat(Settings.getKeyboardHeightValue(context));
+    } catch (NumberFormatException e) {
+      scale = 1.0f;
+    }
+    if (scale < 0.75f) scale = 0.75f;
+    if (scale > 1.5f) scale = 1.5f;
+    return scale;
+  }
+
+  private void computeSizes() {
+    int scale;
+    if (mScreenHeight > mScreenWidth) {
+      mKeyHeight = (int) (mScreenHeight * KEY_HEIGHT_RATIO_PORTRAIT * mKeyHeightScale);
+      mCandidatesAreaHeight = (int) (mScreenHeight * CANDIDATES_AREA_HEIGHT_RATIO_PORTRAIT);
+      scale = mScreenWidth;
+    } else {
+      mKeyHeight = (int) (mScreenHeight * KEY_HEIGHT_RATIO_LANDSCAPE * mKeyHeightScale);
+      mCandidatesAreaHeight = (int) (mScreenHeight * CANDIDATES_AREA_HEIGHT_RATIO_LANDSCAPE);
+      scale = mScreenHeight;
+    }
+    mNormalKeyTextSize = (int) (scale * NORMAL_KEY_TEXT_SIZE_RATIO);
+    mFunctionKeyTextSize = (int) (scale * FUNCTION_KEY_TEXT_SIZE_RATIO);
+    mNormalBalloonTextSize = (int) (scale * NORMAL_BALLOON_TEXT_SIZE_RATIO);
+    mFunctionBalloonTextSize = (int) (scale * FUNCTION_BALLOON_TEXT_SIZE_RATIO);
+    mKeyBalloonWidthPlus = (int) (scale * KEY_BALLOON_WIDTH_PLUS_RATIO);
+    mKeyBalloonHeightPlus = (int) (scale * KEY_BALLOON_HEIGHT_PLUS_RATIO);
   }
 
   public Configuration getConfiguration() {

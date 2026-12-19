@@ -16,9 +16,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="ime_name">BB输入法</string>
     <string name="ime_settings_activity_name">BB输入法设置</string>
-    <string name="clipboard_title">剪贴板</string>
-    <string name="clipboard_empty">剪贴板为空</string>
-    <string name="clipboard_clear">清空历史</string>
     <!-- version = apk(java) + ime engine + sys dict + [hotlist (TBD)] -->
     <string name="version">1.0.0</string>
 
@@ -45,15 +42,18 @@
     <string name="setting_sound_key">setting_sound_key</string>
     <string name="setting_vibrate_key">setting_vibrate_key</string>
     <string name="setting_prediction_key">setting_prediction_key</string>
-    <string name="setting_switch_key">setting_switch_key</string>
-    <string name="setting_advanced_key">setting_advanced_key</string>
 
-	<string name="setting">BB输入法设置</string>
+    <string name="setting">BB输入法设置</string>
     <string name="setting_sound_key_title">按键声音</string>
     <string name="setting_vibrate_title">按键震动</string>
     <string name="setting_prediction_title">联想输入</string>
-    <string name="setting_switch_title">中英文切换</string>
-    <string name="setting_switch_shift_space_title">Shift-space</string>
+
+    <string name="setting_input_category">输入</string>
+    <string name="setting_keyboard_height_key">setting_keyboard_height</string>
+    <string name="setting_keyboard_height_title">键盘高度</string>
+    <string name="setting_auto_collapse_key">setting_auto_collapse_candidates</string>
+    <string name="setting_auto_collapse_title">中文空闲时自动收起候选条</string>
+    <string name="setting_auto_collapse_summary">不打字时隐藏候选条，给应用多留一行空间</string>
 
     <string name="setting_fuzzy_title">模糊音</string>
     <string name="setting_fuzzy_summary">放宽容易混淆的拼音，例如 z/zh、an/ang</string>
@@ -79,8 +79,60 @@
     <string name="setting_enabled">开启</string>
     <string name="setting_disabled">关闭</string>
 
-    <string name="setting_others">其它设置</string>
-    <string name="setting_others_summary">词典同步等</string>
+    <string name="setting_data_category">数据</string>
+    <string name="setting_clear_clipboard_key">setting_clear_clipboard</string>
+    <string name="setting_clear_clipboard_title">清空剪贴板历史</string>
+    <string name="setting_clear_phrases_key">setting_clear_phrases</string>
+    <string name="setting_clear_phrases_title">清空常用语</string>
+    <string name="setting_clear_learning_key">setting_clear_learning</string>
+    <string name="setting_clear_learning_title">清空词库学习数据</string>
+    <string name="setting_clear_learning_summary">重置输入法根据你的选词积累的个人词频</string>
+    <string name="setting_clear_confirm_title">确认清空</string>
+    <string name="setting_clear_clipboard_message">确定清空全部剪贴板历史？</string>
+    <string name="setting_clear_phrases_message">确定清空全部常用语？</string>
+    <string name="setting_clear_learning_message">确定清空词库学习数据？之后选词会从默认词频重新开始积累。</string>
+    <string name="setting_clear_ok">清空</string>
+
     <string name="inputMethod">输入法</string>
 
+    <!-- Tool panel -->
+    <string name="tool_tab_clipboard">剪贴</string>
+    <string name="tool_tab_phrases">常用语</string>
+    <string name="tool_tab_emoji">表情</string>
+    <string name="tool_clipboard_empty">剪贴板为空\n复制文字后会出现在这里</string>
+    <string name="tool_count">共 %1$d 条</string>
+    <string name="tool_clear">清空</string>
+    <string name="tool_add">添加</string>
+    <string name="tool_edit">编辑</string>
+    <string name="tool_delete">删除</string>
+    <string name="tool_cancel">取消</string>
+    <string name="tool_pin_on">★</string>
+    <string name="tool_pin_off">☆</string>
+    <string name="tool_pin_on_desc">取消固定</string>
+    <string name="tool_pin_off_desc">固定到顶部</string>
+    <string name="tool_delete_symbol">×</string>
+    <string name="tool_clipboard_clear_title">清空剪贴板</string>
+    <string name="tool_clipboard_clear_message">确定清空全部剪贴板记录？\n已固定的条目也会被清除。</string>
+    <string name="tool_clear_confirm">清空</string>
+    <string name="tool_phrases_empty">暂无常用语\n点“添加”新建，输入时点选即可上屏</string>
+    <string name="tool_phrase_delete_title">删除常用语</string>
+    <string name="tool_phrase_delete_message">确定删除这条常用语？</string>
+    <string name="tool_emoji_recent">最近使用</string>
+    <string name="tool_emoji_emoji">表情</string>
+    <string name="tool_emoji_kaomoji">颜文字</string>
+
+    <!-- Phrase editor activity -->
+    <string name="phrase_editor_title_new">新建常用语</string>
+    <string name="phrase_editor_title_edit">编辑常用语</string>
+    <string name="phrase_editor_hint">输入常用语内容</string>
+    <string name="phrase_editor_local_note">常用语仅保存在本机</string>
+    <string name="phrase_editor_save">保存</string>
+    <string name="phrase_editor_cancel">取消</string>
+    <string name="phrase_editor_empty_error">内容不能为空</string>
+
+    <!-- Keyboard hints -->
+    <string name="hint_text_cleared">已清空，下滑删除键可撤销</string>
+    <string name="hint_text_empty">输入框已经是空的</string>
+    <string name="hint_undo_done">已撤销</string>
+    <string name="hint_undo_none">没有可撤销的清空</string>
 </resources>

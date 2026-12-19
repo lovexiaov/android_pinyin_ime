@@ -2,14 +2,77 @@
 <resources>
     <string name="ime_name">BB IME</string>
     <string name="ime_settings_activity_name">BB IME settings</string>
-    <string name="setting">Google Pinyin input method set</string>
+    <string name="setting">BB IME settings</string>
     <string name="setting_sound_key_title">Key sound</string>
     <string name="setting_vibrate_title">Key vibration</string>
     <string name="setting_prediction_title">Associative input</string>
-    <string name="setting_switch_title">Switch between English and Chinese</string>
     <string name="setting_enabled">Enabled</string>
     <string name="setting_disabled">Disabled</string>
-    <string name="setting_others">Other</string>
-    <string name="setting_others_summary">Dictionary synchronization and others</string>
     <string name="inputMethod">IME</string>
+
+    <string name="setting_input_category">Input</string>
+    <string name="setting_keyboard_height_title">Keyboard height</string>
+    <string name="setting_auto_collapse_title">Collapse strip when idle in Chinese</string>
+    <string name="setting_auto_collapse_summary">Hide the candidate strip while not typing to free a row</string>
+
+    <string name="setting_fuzzy_title">Fuzzy Pinyin</string>
+    <string name="setting_fuzzy_summary">Relax easily confused syllables, e.g. z/zh, an/ang</string>
+    <string name="setting_fuzzy_zh_z_title">z / zh</string>
+    <string name="setting_fuzzy_ch_c_title">c / ch</string>
+    <string name="setting_fuzzy_sh_s_title">s / sh</string>
+    <string name="setting_fuzzy_n_l_title">n / l</string>
+    <string name="setting_fuzzy_f_h_title">f / h</string>
+    <string name="setting_fuzzy_r_l_title">r / l</string>
+    <string name="setting_fuzzy_an_ang_title">an / ang</string>
+    <string name="setting_fuzzy_en_eng_title">en / eng</string>
+    <string name="setting_fuzzy_in_ing_title">in / ing</string>
+
+    <string name="setting_data_category">Data</string>
+    <string name="setting_clear_clipboard_title">Clear clipboard history</string>
+    <string name="setting_clear_phrases_title">Clear common phrases</string>
+    <string name="setting_clear_learning_title">Clear learned dictionary data</string>
+    <string name="setting_clear_learning_summary">Reset personal word frequencies learned from your choices</string>
+    <string name="setting_clear_confirm_title">Confirm clear</string>
+    <string name="setting_clear_clipboard_message">Clear all clipboard history?</string>
+    <string name="setting_clear_phrases_message">Clear all common phrases?</string>
+    <string name="setting_clear_learning_message">Clear learned dictionary data? Word frequencies will start from defaults again.</string>
+    <string name="setting_clear_ok">Clear</string>
+
+    <string name="tool_tab_clipboard">Clip</string>
+    <string name="tool_tab_phrases">Phrases</string>
+    <string name="tool_tab_emoji">Emoji</string>
+    <string name="tool_clipboard_empty">Clipboard is empty\nCopied text will appear here</string>
+    <string name="tool_count">%1$d items</string>
+    <string name="tool_clear">Clear</string>
+    <string name="tool_add">Add</string>
+    <string name="tool_edit">Edit</string>
+    <string name="tool_delete">Delete</string>
+    <string name="tool_cancel">Cancel</string>
+    <string name="tool_pin_on">★</string>
+    <string name="tool_pin_off">☆</string>
+    <string name="tool_pin_on_desc">Unpin</string>
+    <string name="tool_pin_off_desc">Pin to top</string>
+    <string name="tool_delete_symbol">×</string>
+    <string name="tool_clipboard_clear_title">Clear clipboard</string>
+    <string name="tool_clipboard_clear_message">Clear all clipboard entries?\nPinned entries will be cleared too.</string>
+    <string name="tool_clear_confirm">Clear</string>
+    <string name="tool_phrases_empty">No phrases yet\nTap Add to create one, then tap it to insert</string>
+    <string name="tool_phrase_delete_title">Delete phrase</string>
+    <string name="tool_phrase_delete_message">Delete this phrase?</string>
+    <string name="tool_emoji_recent">Recent</string>
+    <string name="tool_emoji_emoji">Emoji</string>
+    <string name="tool_emoji_kaomoji">Kaomoji</string>
+
+    <string name="phrase_editor_title_new">New phrase</string>
+    <string name="phrase_editor_title_edit">Edit phrase</string>
+    <string name="phrase_editor_hint">Enter phrase text</string>
+    <string name="phrase_editor_local_note">Phrases are stored on this device only</string>
+    <string name="phrase_editor_save">Save</string>
+    <string name="phrase_editor_cancel">Cancel</string>
+    <string name="phrase_editor_empty_error">Text cannot be empty</string>
+
+    <string name="hint_text_cleared">Cleared. Swipe down on Delete to undo</string>
+    <string name="hint_text_empty">The field is already empty</string>
+    <string name="hint_undo_done">Undone</string>
+    <string name="hint_undo_none">Nothing to undo</string>
 </resources>

@@ -17,6 +17,8 @@
 package com.android.inputmethod.pinyin;
 
 import android.content.res.Resources;
+import android.view.inputmethod.InputConnection;
+import android.os.SystemClock;
 import android.view.inputmethod.EditorInfo;
 import com.android.inputmethod.pinyin.skb.SoftKeyboard;
 import com.android.inputmethod.pinyin.skb.SoftKeyboard.KeyRow;
@@ -252,6 +254,14 @@ public class InputModeSwitcher {
    */
   int mInputIcon = R.drawable.ime_pinyin;
 
+  /** True after double-tapping Shift in English QWERTY. */
+  private boolean mCapsLock = false;
+  /** True while the keyboard is upper-cased automatically at sentence start. */
+  private boolean mAutoCapUpper = false;
+  /** One-shot upper-case only lasts for one letter. */
+  private long mLastShiftTapTime = 0;
+  private boolean mLastShiftWasUpper = false;
+
   /**
    * IME service.
    */
@@ -471,8 +481,29 @@ public class InputModeSwitcher {
     } else if (USERDEF_KEYCODE_SHIFT_1 == userKey) {
       if (MODE_SKB_ENGLISH_LOWER == mInputMode) {
         newInputMode = MODE_SKB_ENGLISH_UPPER;
+        mCapsLock = false;
+        mAutoCapUpper = false;
+        mLastShiftWasUpper = true;
+        mLastShiftTapTime = SystemClock.uptimeMillis();
       } else if (MODE_SKB_ENGLISH_UPPER == mInputMode) {
-        newInputMode = MODE_SKB_ENGLISH_LOWER;
+        long now = SystemClock.uptimeMillis();
+        boolean doubleTap = mLastShiftWasUpper && (now - mLastShiftTapTime) <= 350;
+        if (mCapsLock) {
+          newInputMode = MODE_SKB_ENGLISH_LOWER;
+          mCapsLock = false;
+          mAutoCapUpper = false;
+          mLastShiftWasUpper = false;
+        } else if (doubleTap) {
+          newInputMode = MODE_SKB_ENGLISH_UPPER;
+          mCapsLock = true;
+          mAutoCapUpper = false;
+          mLastShiftWasUpper = false;
+        } else {
+          newInputMode = MODE_SKB_ENGLISH_LOWER;
+          mAutoCapUpper = false;
+          mLastShiftWasUpper = false;
+        }
+        mLastShiftTapTime = now;
       }
     } else if (USERDEF_KEYCODE_MORE_SYM_5 == userKey) {
       int sym = (MASK_SKB_LAYOUT & mInputMode);
@@ -508,6 +539,9 @@ public class InputModeSwitcher {
   // Return the icon to update.
   public int requestInputWithHkb(EditorInfo editorInfo) {
     mShortMessageField = false;
+    mCapsLock = false;
+    mAutoCapUpper = false;
+    mLastShiftWasUpper = false;
     boolean english = false;
     int newInputMode = MODE_HKB_CHINESE;
 
@@ -555,6 +589,9 @@ public class InputModeSwitcher {
   // Return the icon to update.
   public int requestInputWithSkb(EditorInfo editorInfo) {
     mShortMessageField = false;
+    mCapsLock = false;
+    mAutoCapUpper = false;
+    mLastShiftWasUpper = false;
 
     int newInputMode = MODE_SKB_CHINESE;
 
@@ -640,6 +677,52 @@ public class InputModeSwitcher {
     return MODE_SKB_ENGLISH_UPPER == mInputMode;
   }
 
+  public boolean isEnglishCapsLock() {
+    return mCapsLock;
+  }
+
+  /**
+   * Called after a letter was committed in one-shot upper-case mode so the
+   * next letter returns to lower-case.
+   */
+  public boolean finishOneShotUpper() {
+    if (!mCapsLock && MODE_SKB_ENGLISH_UPPER == mInputMode) {
+      mInputMode = MODE_SKB_ENGLISH_LOWER;
+      mLastShiftWasUpper = false;
+      mAutoCapUpper = false;
+      prepareToggleStates(true);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Updates the English keyboard case for sentence-start auto-capitalization.
+   * Manual shift and caps lock states are preserved. Returns true when the
+   * keyboard case changed.
+   */
+  public boolean syncSentenceCase(InputConnection inputContext) {
+    if (!isEnglishWithSkb()) return false;
+    boolean sentenceStart = null != inputContext
+        && EnglishInputProcessor.isSentenceStart(inputContext);
+    if (mCapsLock) return false;
+    if (sentenceStart) {
+      if (MODE_SKB_ENGLISH_LOWER == mInputMode) {
+        mInputMode = MODE_SKB_ENGLISH_UPPER;
+        mAutoCapUpper = true;
+        mLastShiftWasUpper = false;
+        prepareToggleStates(true);
+        return true;
+      }
+    } else if (MODE_SKB_ENGLISH_UPPER == mInputMode && mAutoCapUpper) {
+      mInputMode = MODE_SKB_ENGLISH_LOWER;
+      mAutoCapUpper = false;
+      prepareToggleStates(true);
+      return true;
+    }
+    return false;
+  }
+
   public boolean isChineseText() {
     int skbLayout = (mInputMode & MASK_SKB_LAYOUT);
     if (MASK_SKB_LAYOUT_QWERTY == skbLayout || 0 == skbLayout) {
@@ -690,6 +773,11 @@ public class InputModeSwitcher {
   private void saveInputMode(int newInputMode) {
     mPreviousInputMode = mInputMode;
     mInputMode = newInputMode;
+    if (MODE_SKB_ENGLISH_LOWER != mInputMode && MODE_SKB_ENGLISH_UPPER != mInputMode) {
+      mCapsLock = false;
+      mAutoCapUpper = false;
+      mLastShiftWasUpper = false;
+    }
 
     int skbLayout = (mInputMode & MASK_SKB_LAYOUT);
     if (MASK_SKB_LAYOUT_QWERTY == skbLayout || 0 == skbLayout) {

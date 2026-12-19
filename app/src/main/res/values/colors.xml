@@ -22,6 +22,12 @@
     <color name="key_background_accent">#ff2b3a57</color>
     <color name="divider">#ff2e2e33</color>
     <color name="accent">#ff4c8dff</color>
+    <color name="destructive">#ffff6b6b</color>
+
+    <!-- Tool panel and dialogs -->
+    <color name="panel_background">#ff232327</color>
+    <color name="panel_pressed">#ff34343b</color>
+    <color name="hint_background">#f02c2c31</color>
 
     <!-- Key labels -->
     <color name="label_color">#ffe8e8ea</color>

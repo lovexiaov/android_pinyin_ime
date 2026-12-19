@@ -28,9 +28,11 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.os.RemoteException;
 import android.preference.PreferenceManager;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -45,8 +47,10 @@ import android.view.WindowManager;
 import android.view.inputmethod.CompletionInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
+import android.widget.TextView;
 
 import com.android.inputmethod.pinyin.common.Environment;
 import com.android.inputmethod.pinyin.common.KeyMapDream;
@@ -58,6 +62,7 @@ import com.android.inputmethod.pinyin.ui.BalloonHint;
 import com.android.inputmethod.pinyin.ui.CandidatesContainer;
 import com.android.inputmethod.pinyin.ui.ComposingView;
 import com.android.inputmethod.pinyin.ui.SkbContainer;
+import com.android.inputmethod.pinyin.ui.ToolPanel;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -175,6 +180,28 @@ public class PinyinIME extends InputMethodService {
   /** Local clipboard history, shown by the clipboard key. */
   private ClipboardHistoryManager mClipboardHistory;
 
+  /** Unified tool panel (clipboard / phrases / emoji). */
+  private ToolPanel mToolPanel;
+
+  /** Root of the input view, used to overlay transient hints. */
+  private FrameLayout mInputRoot;
+  private TextView mHintBanner;
+  private static final int HINT_BANNER_DURATION = 1800;
+
+  /** Snapshot of text cleared by swiping up on the delete key. */
+  private static class DeleteUndoState {
+    final String before;
+    final String after;
+
+    DeleteUndoState(String before, String after) {
+      this.before = before;
+      this.after = after;
+    }
+  }
+
+  private DeleteUndoState mLastCleared;
+  private long mLastClearedTime;
+
   /**
    * The current IME status.
    *
@@ -197,6 +224,12 @@ public class PinyinIME extends InputMethodService {
   private BroadcastReceiver mReceiver = new BroadcastReceiver() {
     @Override public void onReceive(Context context, Intent intent) {
       SoundManager.getInstance(context).updateRingerMode();
+    }
+  };
+
+  private final Runnable mHideHintRunnable = new Runnable() {
+    @Override public void run() {
+      hideHintBanner();
     }
   };
 
@@ -231,6 +264,8 @@ public class PinyinIME extends InputMethodService {
     if (null != mClipboardHistory) {
       mClipboardHistory.stopListening();
     }
+    dismissToolPanel();
+    hideHintBanner();
     if (mDecoderServiceBound) {
       unbindService(mPinyinDecoderServiceConnection);
       mDecoderServiceBound = false;
@@ -255,7 +290,10 @@ public class PinyinIME extends InputMethodService {
     // Clear related UI of the previous configuration.
     if (null != mSkbContainer) {
       mSkbContainer.dismissPopups();
+      mSkbContainer.refreshSkbLayout();
+      mSkbContainer.cancelKeyGesture();
     }
+    dismissToolPanel();
     if (null != mCandidatesBalloon) {
       mCandidatesBalloon.dismiss();
     }
@@ -275,6 +313,7 @@ public class PinyinIME extends InputMethodService {
 
   private boolean processKey(KeyEvent event, boolean realAction) {
     if (ImeState.STATE_BYPASS == mImeState) return false;
+    if (realAction) mLastCleared = null;
 
     int keyCode = event.getKeyCode();
     // SHIFT-SPACE is used to switch between Chinese and English
@@ -321,8 +360,16 @@ public class PinyinIME extends InputMethodService {
       keyChar = '\'';
     }
     if (mInputModeSwitcher.isEnglishWithSkb()) {
-      return mImEn.processKey(getCurrentInputConnection(), event,
+      boolean handled = mImEn.processKey(getCurrentInputConnection(), event,
           mInputModeSwitcher.isEnglishUpperCaseWithSkb(), realAction);
+      if (handled && realAction) {
+        if (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z
+            && mInputModeSwitcher.finishOneShotUpper()) {
+          if (null != mSkbContainer) mSkbContainer.updateInputMode();
+        }
+        syncEnglishSentenceCase();
+      }
+      return handled;
     } else if (mInputModeSwitcher.isChineseText()) {
       if (mImeState == ImeState.STATE_IDLE || mImeState == ImeState.STATE_APP_COMPLETION) {
         mImeState = ImeState.STATE_IDLE;
@@ -341,6 +388,14 @@ public class PinyinIME extends InputMethodService {
     }
 
     return false;
+  }
+
+  /** Refreshes English sentence-start capitalization in the keyboard UI. */
+  private void syncEnglishSentenceCase() {
+    if (null == mInputModeSwitcher || null == mSkbContainer) return;
+    if (mInputModeSwitcher.syncSentenceCase(getCurrentInputConnection())) {
+      mSkbContainer.updateInputMode();
+    }
   }
 
   // keyCode can be from both hard key or soft key.
@@ -404,16 +459,24 @@ public class PinyinIME extends InputMethodService {
         } else {
           getCurrentInputConnection().deleteSurroundingText(1, 0);
         }
+        syncEnglishSentenceCase();
         return true;
       }
       if (keyCode == KeyEvent.KEYCODE_ENTER) {
         if (!realAction) return true;
         sendKeyChar('\n');
+        syncEnglishSentenceCase();
         return true;
       }
       if (keyCode == KeyEvent.KEYCODE_SPACE) {
         if (!realAction) return true;
+        if (mInputModeSwitcher.isEnglishWithSkb()
+            && mImEn.processDoubleSpacePeriod(getCurrentInputConnection())) {
+          syncEnglishSentenceCase();
+          return true;
+        }
         sendKeyChar(' ');
+        syncEnglishSentenceCase();
         return true;
       }
     }
@@ -820,7 +883,10 @@ public class PinyinIME extends InputMethodService {
   }
 
   private void resetToIdleState(boolean resetInlineText) {
-    if (ImeState.STATE_IDLE == mImeState) return;
+    if (ImeState.STATE_IDLE == mImeState) {
+      updateCandidatesVisibility();
+      return;
+    }
 
     mImeState = ImeState.STATE_IDLE;
     mDecInfo.reset();
@@ -828,6 +894,7 @@ public class PinyinIME extends InputMethodService {
     if (null != mComposingView) mComposingView.reset();
     if (resetInlineText) commitResultText("");
     resetCandidateWindow();
+    updateCandidatesVisibility();
   }
 
   private void chooseAndUpdate(int candId) {
@@ -857,6 +924,12 @@ public class PinyinIME extends InputMethodService {
       // choiceId >= 0 means user finishes a choice selection.
       if (candId >= 0 && mDecInfo.canDoPrediction()) {
         commitResultText(resultStr);
+        // When the strip is set to collapse while idle, skip the invisible
+        // prediction state so the next space/key behaves like plain idle.
+        if (Settings.isAutoCollapseCandidates(this)) {
+          resetToIdleState(false);
+          return;
+        }
         mImeState = ImeState.STATE_PREDICT;
         if (null != mSkbContainer && mSkbContainer.isShown()) {
           mSkbContainer.toggleCandidateMode(false);
@@ -977,9 +1050,10 @@ public class PinyinIME extends InputMethodService {
     InputConnection ic = getCurrentInputConnection();
     if (ic == null) return;
 
+    mLastCleared = null;
     int keyCode = sKey.getKeyCode();
     if (KEYCODE_CLIPBOARD == keyCode) {
-      showClipboardPanel();
+      showToolPanel();
       return;
     }
     // Process some general keys, including KEYCODE_DEL, KEYCODE_SPACE,
@@ -993,6 +1067,7 @@ public class PinyinIME extends InputMethodService {
       resetToIdleState(false);
       mSkbContainer.updateInputMode();
       updateCandidatesVisibility();
+      syncEnglishSentenceCase();
     } else {
       if (sKey.isKeyCodeKey()) {
         KeyEvent eDown = new KeyEvent(0, 0, KeyEvent.ACTION_DOWN, keyCode, 0, 0, 0, 0,
@@ -1030,6 +1105,7 @@ public class PinyinIME extends InputMethodService {
         updateIcon(mInputModeSwitcher.requestBackToPreviousSkb());
         resetToIdleState(false);
         mSkbContainer.updateInputMode();
+        syncEnglishSentenceCase();
       }
     }
   }
@@ -1039,6 +1115,7 @@ public class PinyinIME extends InputMethodService {
       Log.d(TAG, "Candidates window is shown. Parent = " + mCandidatesContainer);
     }
 
+    updateCandidatesVisibility();
     if (null != mSkbContainer) mSkbContainer.requestLayout();
 
     if (null == mCandidatesContainer) {
@@ -1090,6 +1167,7 @@ public class PinyinIME extends InputMethodService {
       // Redraw an empty strip; there is no framework candidates view to hide.
       mCandidatesContainer.showCandidates(mDecInfo, false);
     }
+    updateCandidatesVisibility();
   }
 
   /**
@@ -1100,8 +1178,11 @@ public class PinyinIME extends InputMethodService {
    * in the middle of typing.
    */
   private void updateCandidatesVisibility() {
-    if (null == mCandidatesContainer) return;
-    int target = mInputModeSwitcher.isChineseText() ? View.VISIBLE : View.GONE;
+    if (null == mCandidatesContainer || null == mInputModeSwitcher) return;
+    boolean chinese = mInputModeSwitcher.isChineseText();
+    boolean collapseIdle = chinese && Settings.isAutoCollapseCandidates(this)
+        && ImeState.STATE_IDLE == mImeState && mDecInfo.length() == 0;
+    int target = chinese && !collapseIdle ? View.VISIBLE : View.GONE;
     if (mCandidatesContainer.getVisibility() != target) {
       mCandidatesContainer.setVisibility(target);
     }
@@ -1138,6 +1219,22 @@ public class PinyinIME extends InputMethodService {
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     updateCandidatesVisibility();
 
+    mInputRoot = new FrameLayout(this);
+    mInputRoot.addView(inputView, new FrameLayout.LayoutParams(
+        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+    mHintBanner = new TextView(this);
+    mHintBanner.setBackgroundResource(R.drawable.hint_banner_bg);
+    mHintBanner.setTextColor(getResources().getColor(R.color.label_color));
+    mHintBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+    mHintBanner.setPadding(dp(14), dp(8), dp(14), dp(8));
+    mHintBanner.setVisibility(View.GONE);
+    FrameLayout.LayoutParams bannerLp = new FrameLayout.LayoutParams(
+        LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+        Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+    bannerLp.topMargin = dp(8);
+    mInputRoot.addView(mHintBanner, bannerLp);
+
     // Apps targeting API 35+ are edge-to-edge by default, and that includes
     // the IME window: the navigation bar no longer adds padding below the
     // keyboard, so the gesture pill would cover the bottom key row.
@@ -1158,7 +1255,7 @@ public class PinyinIME extends InputMethodService {
       });
       inputView.requestApplyInsets();
     }
-    return inputView;
+    return mInputRoot;
   }
 
   /**
@@ -1173,6 +1270,8 @@ public class PinyinIME extends InputMethodService {
           + String.valueOf(restarting));
     }
     updateIcon(mInputModeSwitcher.requestInputWithHkb(editorInfo));
+    mLastCleared = null;
+    dismissToolPanel();
     resetToIdleState(false);
   }
 
@@ -1185,8 +1284,18 @@ public class PinyinIME extends InputMethodService {
           + String.valueOf(restarting));
     }
     updateIcon(mInputModeSwitcher.requestInputWithSkb(editorInfo));
+    mLastCleared = null;
+    dismissToolPanel();
+    hideHintBanner();
+    if (null != mSkbContainer) {
+      mSkbContainer.cancelKeyGesture();
+      if (mEnvironment.reloadKeyboardHeight(this)) {
+        mSkbContainer.refreshSkbLayout();
+      }
+      mSkbContainer.updateInputMode();
+    }
+    syncEnglishSentenceCase();
     resetToIdleState(false);
-    mSkbContainer.updateInputMode();
     updateCandidatesVisibility();
     if (null != mClipboardHistory) {
       // Pick up whatever was copied while this IME was in the background.
@@ -1198,6 +1307,10 @@ public class PinyinIME extends InputMethodService {
     if (mEnvironment.needDebug()) {
       Log.d(TAG, "onFinishInputView.");
     }
+    mLastCleared = null;
+    dismissToolPanel();
+    hideHintBanner();
+    if (null != mSkbContainer) mSkbContainer.cancelKeyGesture();
     resetToIdleState(false);
     super.onFinishInputView(finishingInput);
   }
@@ -1206,8 +1319,34 @@ public class PinyinIME extends InputMethodService {
     if (mEnvironment.needDebug()) {
       Log.d(TAG, "onFinishInput.");
     }
+    mLastCleared = null;
+    dismissToolPanel();
+    hideHintBanner();
+    if (null != mSkbContainer) mSkbContainer.cancelKeyGesture();
     resetToIdleState(false);
     super.onFinishInput();
+  }
+
+  @Override public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart,
+      int newSelEnd, int candidatesStart, int candidatesEnd) {
+    super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
+        candidatesStart, candidatesEnd);
+    boolean selectionChanged = oldSelStart != newSelStart || oldSelEnd != newSelEnd;
+    if (!selectionChanged) return;
+
+    // The app changed the cursor or cleared its field. Our composing state is
+    // drawn in a popup instead of inline, so nothing would otherwise notify
+    // us and the stale pinyin would leak into the next edit.
+    if (ImeState.STATE_INPUT == mImeState || ImeState.STATE_COMPOSING == mImeState
+        || ImeState.STATE_APP_COMPLETION == mImeState) {
+      resetToIdleState(false);
+      updateCandidatesVisibility();
+    }
+    syncEnglishSentenceCase();
+    if (null != mLastCleared
+        && SystemClock.uptimeMillis() - mLastClearedTime > 250) {
+      mLastCleared = null;
+    }
   }
 
   @Override public void onDisplayCompletions(CompletionInfo[] completions) {
@@ -1254,67 +1393,150 @@ public class PinyinIME extends InputMethodService {
     super.requestHideSelf(flags);
   }
 
-  /**
-   * Shows the clipboard history as a dialog attached to the IME window.
-   * Tapping an entry commits it to the current editor.
-   */
-  private void showClipboardPanel() {
-    if (null == mClipboardHistory) return;
-
-    final List<ClipboardHistoryManager.Entry> entries = mClipboardHistory.getEntries();
-
-    AlertDialog.Builder builder = new AlertDialog.Builder(this,
-        android.R.style.Theme_DeviceDefault_Dialog_Alert);
-    builder.setTitle(R.string.clipboard_title);
-
-    if (entries.isEmpty()) {
-      builder.setMessage(R.string.clipboard_empty);
-      builder.setPositiveButton(android.R.string.ok, null);
-    } else {
-      final String[] labels = new String[entries.size()];
-      for (int i = 0; i < entries.size(); i++) {
-        labels[i] = clipboardLabel(entries.get(i).text);
-      }
-      builder.setItems(labels, new DialogInterface.OnClickListener() {
-        @Override public void onClick(DialogInterface dialog, int which) {
-          commitClipboardEntry(entries.get(which).text);
-        }
-      });
-      builder.setNegativeButton(R.string.clipboard_clear, new DialogInterface.OnClickListener() {
-        @Override public void onClick(DialogInterface dialog, int which) {
-          if (null != mClipboardHistory) mClipboardHistory.clear();
-        }
-      });
-      builder.setPositiveButton(android.R.string.cancel, null);
-    }
-
-    AlertDialog dialog = builder.create();
-    if (null != mSkbContainer) {
-      Window window = dialog.getWindow();
-      WindowManager.LayoutParams lp = window.getAttributes();
-      lp.token = mSkbContainer.getWindowToken();
-      lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
-      window.setAttributes(lp);
-      window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
-    }
-    dialog.show();
+  /** Shows the unified tool panel attached to the IME window. */
+  private void showToolPanel() {
+    if (null == mSkbContainer) return;
+    resetToIdleState(false);
+    if (null == mToolPanel) mToolPanel = new ToolPanel(this);
+    mToolPanel.show();
   }
 
-  private void commitClipboardEntry(String text) {
+  private void dismissToolPanel() {
+    if (null != mToolPanel) mToolPanel.dismiss();
+  }
+
+  /** Commits text picked from the tool panel. */
+  public void commitToolText(String text) {
+    if (null == text) return;
+    mLastCleared = null;
     resetToIdleState(false);
     InputConnection ic = getCurrentInputConnection();
-    if (null != ic) {
-      ic.commitText(text, 1);
+    if (null != ic) ic.commitText(text, 1);
+    syncEnglishSentenceCase();
+  }
+
+  /** Opens the dark phrase editor used by the 常用语 tab. */
+  public void launchPhraseEditor(int index) {
+    Intent intent = new Intent(this, PhraseEditActivity.class);
+    intent.putExtra(PhraseEditActivity.EXTRA_INDEX, index);
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    startActivity(intent);
+  }
+
+  /** Attaches a dialog to the IME window without stealing input focus. */
+  public void attachImeDialog(Window window) {
+    if (null == window || null == mSkbContainer) return;
+    WindowManager.LayoutParams lp = window.getAttributes();
+    lp.token = mSkbContainer.getWindowToken();
+    lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+    window.setAttributes(lp);
+    window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+  }
+
+  /** True when the cursor may be moved by sliding on the space key. */
+  public boolean canSlideCursor() {
+    return ImeState.STATE_IDLE == mImeState;
+  }
+
+  /** Moves the cursor left (-1) or right (+1) in the current editor. */
+  public boolean moveCursorBy(int direction) {
+    if (direction == 0 || !canSlideCursor()) return false;
+    InputConnection ic = getCurrentInputConnection();
+    if (null == ic) return false;
+    mLastCleared = null;
+    int keyCode = direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
+    ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+    ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
+    return true;
+  }
+
+  /**
+   * Swipe up on the delete key: clears the whole editor and remembers it so a
+   * swipe down can restore it.
+   */
+  public boolean handleDeleteGestureUp() {
+    InputConnection ic = getCurrentInputConnection();
+    if (null == ic) return false;
+    resetToIdleState(false);
+    CharSequence beforeCs = ic.getTextBeforeCursor(100000, 0);
+    CharSequence afterCs = ic.getTextAfterCursor(100000, 0);
+    String before = null == beforeCs ? "" : beforeCs.toString();
+    String after = null == afterCs ? "" : afterCs.toString();
+    if (before.length() == 0 && after.length() == 0) {
+      showHintBanner(R.string.hint_text_empty);
+      return false;
+    }
+    ic.deleteSurroundingText(before.length(), after.length());
+    mLastCleared = new DeleteUndoState(before, after);
+    mLastClearedTime = SystemClock.uptimeMillis();
+    showHintBanner(R.string.hint_text_cleared);
+    return true;
+  }
+
+  /** Swipe down on the delete key: restores the last cleared text. */
+  public boolean handleDeleteGestureDown() {
+    if (null == mLastCleared) {
+      showHintBanner(R.string.hint_undo_none);
+      return false;
+    }
+    InputConnection ic = getCurrentInputConnection();
+    if (null == ic) return false;
+    resetToIdleState(false);
+    DeleteUndoState state = mLastCleared;
+    mLastCleared = null;
+    String restored = state.before + state.after;
+    if (restored.length() > 0) ic.commitText(restored, 1);
+    int steps = countCursorSteps(state.after);
+    for (int i = 0; i < steps; i++) {
+      ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT));
+      ic.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT));
+    }
+    showHintBanner(R.string.hint_undo_done);
+    return true;
+  }
+
+  /**
+   * Counts cursor stops in text as an editor moves with DPAD_LEFT. Surrogate
+   * pairs count as one character, not two UTF-16 code units.
+   */
+  private static int countCursorSteps(String text) {
+    if (null == text || text.length() == 0) return 0;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+      try {
+        android.icu.text.BreakIterator it =
+            android.icu.text.BreakIterator.getCharacterInstance();
+        it.setText(text);
+        int count = 0;
+        while (it.next() != android.icu.text.BreakIterator.DONE) count++;
+        return count;
+      } catch (Throwable ignored) {
+        // Fall back to code point counting below.
+      }
+    }
+    return text.codePointCount(0, text.length());
+  }
+
+  /** Shows a short transient hint inside the keyboard area. */
+  private void showHintBanner(int textRes) {
+    if (null == mHintBanner) return;
+    mHintBanner.setText(textRes);
+    mHintBanner.setVisibility(View.VISIBLE);
+    mHintBanner.bringToFront();
+    mHintBanner.removeCallbacks(mHideHintRunnable);
+    mHintBanner.postDelayed(mHideHintRunnable, HINT_BANNER_DURATION);
+  }
+
+  private void hideHintBanner() {
+    if (null == mHintBanner) return;
+    mHintBanner.removeCallbacks(mHideHintRunnable);
+    if (mHintBanner.getVisibility() != View.GONE) {
+      mHintBanner.setVisibility(View.GONE);
     }
   }
 
-  /** One-line preview of a clip for the history list. */
-  private String clipboardLabel(String text) {
-    String label = text.replace('\n', ' ').replace('\r', ' ').trim();
-    if (label.length() > 60) {
-      label = label.substring(0, 60) + "\u2026";
-    }
-    return label;
+  private int dp(int value) {
+    return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
+        getResources().getDisplayMetrics());
   }
 
   public void showOptionsMenu() {

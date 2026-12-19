@@ -16,8 +16,10 @@
 
 package com.android.inputmethod.pinyin.setting;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.SharedPreferences.Editor;
+import android.preference.PreferenceManager;
 
 /**
  * Class used to maintain settings.
@@ -26,6 +28,23 @@ public class Settings {
   private static final String ANDPY_CONFS_KEYSOUND_KEY = "Sound";
   private static final String ANDPY_CONFS_VIBRATE_KEY = "Vibrate";
   private static final String ANDPY_CONFS_PREDICTION_KEY = "Prediction";
+
+  /** Preference key for keyboard height scale (must match settings.xml). */
+  public static final String KEY_KEYBOARD_HEIGHT = "setting_keyboard_height";
+  /** Preference key for collapsing the candidate strip while idle. */
+  public static final String KEY_AUTO_COLLAPSE = "setting_auto_collapse_candidates";
+
+  public static boolean isAutoCollapseCandidates(Context context) {
+    if (null == context) return false;
+    return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+        .getBoolean(KEY_AUTO_COLLAPSE, false);
+  }
+
+  public static String getKeyboardHeightValue(Context context) {
+    if (null == context) return "1.0";
+    return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+        .getString(KEY_KEYBOARD_HEIGHT, "1.0");
+  }
 
   private static boolean mKeySound;
   private static boolean mVibrate;
