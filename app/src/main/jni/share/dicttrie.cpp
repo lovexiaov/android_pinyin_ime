@@ -454,6 +454,8 @@ MileStoneHandle DictTrie::extend_dict1(MileStoneHandle from_handle,
                                        LmaPsbItem *lpi_items,
                                        size_t lpi_max, size_t *lpi_num) {
   assert(NULL != dep && from_handle > 0 && from_handle < mile_stones_pos_);
+  if (mile_stones_pos_ >= kMaxMileStone)
+    return 0;
 
   MileStoneHandle ret_handle = 0;
 
@@ -495,8 +497,7 @@ MileStoneHandle DictTrie::extend_dict1(MileStoneHandle from_handle,
         if (son->spl_idx >= id_start + id_num - 1 || son_pos ==
             (size_t)node->num_of_son - 1) {
           if (found_num > 0) {
-            if (mile_stones_pos_ < kMaxMileStone &&
-                parsing_marks_pos_ < kMaxParsingMark) {
+            if (parsing_marks_pos_ < kMaxParsingMark) {
               parsing_marks_[parsing_marks_pos_].node_offset =
                 node->son_1st_off + found_start;
               parsing_marks_[parsing_marks_pos_].node_num = found_num;
@@ -504,9 +505,8 @@ MileStoneHandle DictTrie::extend_dict1(MileStoneHandle from_handle,
                 mile_stones_[mile_stones_pos_].mark_start =
                   parsing_marks_pos_;
               parsing_marks_pos_++;
+              ret_val++;
             }
-
-            ret_val++;
           }
           break;
         }  // for son_pos
@@ -531,6 +531,8 @@ MileStoneHandle DictTrie::extend_dict2(MileStoneHandle from_handle,
                                        LmaPsbItem *lpi_items,
                                        size_t lpi_max, size_t *lpi_num) {
   assert(NULL != dep && from_handle > 0 && from_handle < mile_stones_pos_);
+  if (mile_stones_pos_ >= kMaxMileStone)
+    return 0;
 
   MileStoneHandle ret_handle = 0;
 
@@ -573,8 +575,7 @@ MileStoneHandle DictTrie::extend_dict2(MileStoneHandle from_handle,
         if (son->spl_idx >= id_start + id_num - 1 || son_pos ==
             (size_t)node->num_of_son - 1) {
           if (found_num > 0) {
-            if (mile_stones_pos_ < kMaxMileStone &&
-                parsing_marks_pos_ < kMaxParsingMark) {
+            if (parsing_marks_pos_ < kMaxParsingMark) {
               parsing_marks_[parsing_marks_pos_].node_offset =
                 get_son_offset(node) + found_start;
               parsing_marks_[parsing_marks_pos_].node_num = found_num;
@@ -582,9 +583,8 @@ MileStoneHandle DictTrie::extend_dict2(MileStoneHandle from_handle,
                 mile_stones_[mile_stones_pos_].mark_start =
                   parsing_marks_pos_;
               parsing_marks_pos_++;
+              ret_val++;
             }
-
-            ret_val++;
           }
           break;
         }

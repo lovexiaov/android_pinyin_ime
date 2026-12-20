@@ -1450,7 +1450,6 @@ size_t MatrixSearch::extend_dmi(DictExtPara *dep, DictMatchInfo *dmi_s) {
     lpi_total_ = lpi_num;
 
   if (NULL == dmi_s) {  // from root
-    assert(0 != handles[0]);
     mtrx_dmi_fr = dmi_pool_used_;
   }
 
@@ -1469,6 +1468,14 @@ size_t MatrixSearch::extend_dmi(DictExtPara *dep, DictMatchInfo *dmi_s) {
       }
       lpi_total_ += lpi_num;
     }
+  }
+
+  // Both dictionaries ran out of search workspace. This can happen when
+  // fuzzy Pinyin variants create many parallel branches, so stop extending
+  // this branch instead of asserting or consuming a cached item list.
+  if (0 == handles[0] && 0 == handles[1]) {
+    lpi_total_ = 0;
+    return 0;
   }
 
   if (0 != handles[0] || 0 != handles[1]) {
@@ -1714,7 +1721,10 @@ size_t MatrixSearch::get_lpis(const uint16* splid_str, size_t splid_str_len,
     LmaPsbStrItem *lpsis = reinterpret_cast<LmaPsbStrItem*>(lma_buf + num);
     size_t lpsi_num = (max_lma_buf - num) * sizeof(LmaPsbItem) /
         sizeof(LmaPsbStrItem);
-    assert(lpsi_num > num);
+    // Very broad half-id sequences (for example "zz") can return more raw
+    // matches than fit together with their string copies in the scratch tail.
+    // Keep as many as fit instead of aborting; release builds already clamped
+    // this value and the scratch region stays in bounds.
     if (num > lpsi_num) num = lpsi_num;
     lpsi_num = num;
 

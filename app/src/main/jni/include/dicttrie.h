@@ -145,8 +145,11 @@ class DictTrie : AtomDictBase {
   bool save_dict(FILE *fp);
 #endif  // ___BUILD_MODEL___
 
-  static const int kMaxMileStone = 100;
-  static const int kMaxParsingMark = 600;
+  // Search-workspace pools. MatrixSearch caps its DMI pool at 800 nodes, and
+  // fuzzy Pinyin can allocate one milestone per DMI branch, so keep the
+  // milestone capacity above that to avoid hitting this limit prematurely.
+  static const int kMaxMileStone = 1024;
+  static const int kMaxParsingMark = 4096;
   static const MileStoneHandle kFirstValidMileStoneHandle = 1;
 
   friend class DictParser;
