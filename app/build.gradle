@@ -16,6 +16,10 @@ if (keystorePropsFile.exists()) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 }
 
+// CI 发版时用 -PversionName / -PversionCode 覆盖；本地构建保持默认值。
+def appVersionName = project.findProperty('versionName') ?: '1.0.0'
+def appVersionCode = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+
 android {
     namespace 'com.android.inputmethod.pinyin'
     compileSdk 36
@@ -25,8 +29,8 @@ android {
         applicationId 'com.android.inputmethod.pinyin'
         minSdk 19
         targetSdk 36
-        versionCode 1
-        versionName '1.0.0'
+        versionCode appVersionCode
+        versionName appVersionName
 
         ndk {
             // Keep the APK small for personal use. Add x86 if you need an old emulator.

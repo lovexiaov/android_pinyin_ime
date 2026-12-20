@@ -47,6 +47,27 @@ keyPassword=******
 
 然后 `./gradlew assembleRelease`。
 
+### GitHub Actions 自动发版
+
+推 `v*` 标签会自动构建 release APK 并创建 GitHub Release，版本号直接来自标签：
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+# v1.2.3 → versionName=1.2.3, versionCode=10203
+```
+
+仓库 Secrets 需要配置与 VideoLite 共用的同一套 keystore：
+
+| Secret | 内容 |
+| --- | --- |
+| `KEYSTORE_BASE64` | keystore 文件的 base64 |
+| `KEYSTORE_PASSWORD` | storePassword |
+| `KEY_ALIAS` | keyAlias |
+| `KEY_PASSWORD` | keyPassword |
+
+也可以在 Actions 页面手动触发 `Release APK` 并填写已有或新的 tag。发布产物名为 `BBIME-<tag>.apk`。
+
 ## 兼容性说明
 
 - 原生库通过 `-Wl,-z,max-page-size=16384` 做了 16 KB 页对齐，同一个 APK 在 4 KB 和 16 KB 页设备上都能直接加载，`minSdk 19` 不变，不需要为 Android 15+ 单独出包。

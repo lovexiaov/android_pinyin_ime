@@ -1,0 +1,148 @@
+name: Release APK
+
+# 推 v* 标签（或手动指定 tag）→ 打 release APK → 创建/更新 GitHub Release 并挂上 APK。
+#
+# 需要的 Secrets（与 VideoLite 共用同一套 keystore）：
+#   KEYSTORE_BASE64    keystore 文件的 base64
+#   KEYSTORE_PASSWORD  storePassword
+#   KEY_ALIAS          keyAlias
+#   KEY_PASSWORD       keyPassword
+#
+# 版本号直接从 tag 取：v1.2.3 → versionName=1.2.3、versionCode=10203。
+# 例如 v1.0.0 对应 versionCode=10000。
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '发布标签（如 v1.0.0）。产物会挂到该 tag 的 Release，Release 不存在时自动创建'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: 构建并发布
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 解析 tag 与版本号
+        id: version
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::error::tag 必须是 v主版本.次版本[.修订号]，例如 v1.0.0；当前为 $TAG"
+            exit 1
+          fi
+          version_name="${TAG#v}"
+          IFS=. read -r major minor patch <<< "$version_name"
+          patch="${patch:-0}"
+          version_code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG versionName=$version_name versionCode=$version_code"
+
+      - name: 接受 Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+
+      - name: 安装 Android SDK / NDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-36" \
+            "ndk;25.2.9519653"
+
+      - name: 还原签名配置
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] \
+              || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::缺少签名 Secrets（KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD）"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/selfuse.p12"
+          if ! [ -s "$RUNNER_TEMP/selfuse.p12" ]; then
+            echo "::error::KEYSTORE_BASE64 解码结果为空，请检查 Secret 是否为 keystore 文件的 base64"
+            exit 1
+          fi
+          {
+            echo "storeFile=$RUNNER_TEMP/selfuse.p12"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+          keytool -list -keystore "$RUNNER_TEMP/selfuse.p12" \
+            -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+
+      - name: 编译 release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease \
+            -PversionName="${{ steps.version.outputs.version_name }}" \
+            -PversionCode="${{ steps.version.outputs.version_code }}"
+
+      - name: 整理并校验产物
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/BBIME-${TAG}.apk"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose "dist/BBIME-${TAG}.apk"
+          ls -lh dist
+
+      - name: 生成 Release 说明
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          {
+            echo "由 GitHub Actions 自动构建 · commit \`${GITHUB_SHA::7}\`"
+            echo
+            echo "- 版本：\`${TAG}\`"
+            echo "- 签名：正式签名（与 VideoLite 共用同一 keystore）"
+            echo "- 最低系统：Android 4.4（API 19）"
+          } > notes.md
+
+      - name: 创建或更新 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "dist/BBIME-${TAG}.apk" --clobber
+          elif git rev-parse "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md \
+              "dist/BBIME-${TAG}.apk"
+          else
+            # 手动触发且 tag 尚未创建时，以当前 commit 为落点建 tag
+            gh release create "$TAG" --title "$TAG" --target "$GITHUB_SHA" \
+              --notes-file notes.md "dist/BBIME-${TAG}.apk"
+          fi
