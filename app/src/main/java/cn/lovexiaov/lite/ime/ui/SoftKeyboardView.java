@@ -51,6 +51,15 @@ public class SoftKeyboardView extends View {
   private SoftKeyboard mSoftKeyboard;
 
   /**
+   * The floating key-popup balloon is a separate PopupWindow that has to be
+   * shown/updated/removed around every key press. Toggling that window while
+   * a touch gesture is being dispatched makes fast typing drop key-up events
+   * on some Android ROMs, so the popup balloon is disabled by default and
+   * the pressed-key highlight is drawn directly inside this view instead.
+   */
+  private static final boolean SHOW_POPUP_BALLOON = false;
+
+  /**
    * The popup balloon hint for key press/release.
    */
   private BalloonHint mBalloonPopup;
@@ -190,7 +199,6 @@ public class SoftKeyboardView extends View {
     } else {
       balloon.delayedUpdate(delay, balloonLocationToSkb, balloon.getWidth(), balloon.getHeight());
     }
-    long b = System.currentTimeMillis();
   }
 
   public void resetKeyPress(long balloonDelay) {
@@ -209,7 +217,9 @@ public class SoftKeyboardView extends View {
         invalidate();
       }
     }
-    mBalloonPopup.delayedDismiss(balloonDelay);
+    if (null != mBalloonPopup) {
+      mBalloonPopup.delayedDismiss(balloonDelay);
+    }
   }
 
   // If movePress is true, means that this function is called because user
@@ -282,7 +292,7 @@ public class SoftKeyboardView extends View {
     }
 
     // Prepare the popup balloon
-    if (mSoftKeyDown.needBalloon()) {
+    if (SHOW_POPUP_BALLOON && null != mBalloonPopup && mSoftKeyDown.needBalloon()) {
       Drawable balloonBg = mSoftKeyboard.getBalloonBackground();
       mBalloonPopup.setBalloonBackground(balloonBg);
 
@@ -307,7 +317,7 @@ public class SoftKeyboardView extends View {
       mHintLocationToSkbContainer[1] = mPaddingTop + mSoftKeyDown.mTop - mBalloonPopup.getHeight();
       mHintLocationToSkbContainer[1] += mOffsetToSkbContainer[1];
       showBalloon(mBalloonPopup, mHintLocationToSkbContainer, movePress);
-    } else {
+    } else if (null != mBalloonPopup) {
       mBalloonPopup.delayedDismiss(0);
     }
 
@@ -329,7 +339,7 @@ public class SoftKeyboardView extends View {
       invalidate(mDirtyRect);
     }
 
-    if (mSoftKeyDown.needBalloon()) {
+    if (SHOW_POPUP_BALLOON && null != mBalloonPopup && mSoftKeyDown.needBalloon()) {
       mBalloonPopup.delayedDismiss(BalloonHint.TIME_DELAY_DISMISS);
     }
 
@@ -361,7 +371,7 @@ public class SoftKeyboardView extends View {
         invalidate(mDirtyRect);
       }
 
-      if (mSoftKeyDown.needBalloon()) {
+      if (SHOW_POPUP_BALLOON && null != mBalloonPopup && mSoftKeyDown.needBalloon()) {
         mBalloonPopup.delayedDismiss(0);
       }
 
