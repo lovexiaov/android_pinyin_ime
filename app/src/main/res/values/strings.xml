@@ -14,8 +14,8 @@
      limitations under the License.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="ime_name">BB输入法</string>
-    <string name="ime_settings_activity_name">BB输入法设置</string>
+    <string name="ime_name">IMELite</string>
+    <string name="ime_settings_activity_name">IMELite设置</string>
     <!-- version = apk(java) + ime engine + sys dict + [hotlist (TBD)] -->
     <string name="version">1.0.0</string>
 
@@ -43,7 +43,7 @@
     <string name="setting_vibrate_key">setting_vibrate_key</string>
     <string name="setting_prediction_key">setting_prediction_key</string>
 
-    <string name="setting">BB输入法设置</string>
+    <string name="setting">IMELite设置</string>
     <string name="setting_sound_key_title">按键声音</string>
     <string name="setting_vibrate_title">按键震动</string>
     <string name="setting_prediction_title">联想输入</string>

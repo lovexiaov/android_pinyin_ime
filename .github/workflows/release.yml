@@ -114,9 +114,9 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/BBIME-${TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/IMELite-${TAG}.apk"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$APKSIGNER" verify --verbose "dist/BBIME-${TAG}.apk"
+          "$APKSIGNER" verify --verbose "dist/IMELite-${TAG}.apk"
           ls -lh dist
 
       - name: 生成 Release 说明
@@ -137,12 +137,12 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "dist/BBIME-${TAG}.apk" --clobber
+            gh release upload "$TAG" "dist/IMELite-${TAG}.apk" --clobber
           elif git rev-parse "$TAG" > /dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --notes-file notes.md \
-              "dist/BBIME-${TAG}.apk"
+              "dist/IMELite-${TAG}.apk"
           else
             # 手动触发且 tag 尚未创建时，以当前 commit 为落点建 tag
             gh release create "$TAG" --title "$TAG" --target "$GITHUB_SHA" \
-              --notes-file notes.md "dist/BBIME-${TAG}.apk"
+              --notes-file notes.md "dist/IMELite-${TAG}.apk"
           fi

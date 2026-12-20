@@ -1,4 +1,4 @@
-# BB 输入法（PinyinIME 自用版）
+# IMELite（PinyinIME 自用版）
 
 基于 [bu2zhouzhu/PinyinIME](https://github.com/bu2zhouzhu/PinyinIME)（提取自 AOSP）改造的离线中文拼音输入法，只给自己用。
 
@@ -15,7 +15,7 @@
   - 空格键左右滑动移动光标（中文空闲 / 英文状态可用，选词时不触发）。
   - 删除键上滑清空整个输入框并提示，下滑可撤销恢复文本与光标；页面内按键或点击其他位置后自动失效。
 - 英文输入：句首自动大写、双击 Shift 锁定大写、双击空格插入句号加空格。
-- 模糊音：在「BB输入法设置 → 模糊音」里按需开关 z/zh、c/ch、s/sh、n/l、f/h、r/l、an/ang、en/eng、in/ing；默认开启常用的几组。
+- 模糊音：在「IMELite设置 → 模糊音」里按需开关 z/zh、c/ch、s/sh、n/l、f/h、r/l、an/ang、en/eng、in/ing；默认开启常用的几组。
 - 深色界面：统一的深色键盘、候选条、设置页与对话框，圆角按键、蓝色按下反馈；非中文布局下自动收起空的候选条。
 - 设置项：键盘高度（紧凑 / 标准 / 偏高 / 大号，默认标准）、中文空闲时自动收起候选条（默认关闭），并可在设置中确认清空剪贴板历史、常用语和词库学习数据。
 - 支持 Android 4.4（API 19）及以上。
@@ -66,7 +66,7 @@ git push origin v1.0.0
 | `KEY_ALIAS` | keyAlias |
 | `KEY_PASSWORD` | keyPassword |
 
-也可以在 Actions 页面手动触发 `Release APK` 并填写已有或新的 tag。发布产物名为 `BBIME-<tag>.apk`。
+也可以在 Actions 页面手动触发 `Release APK` 并填写已有或新的 tag。发布产物名为 `IMELite-<tag>.apk`。
 
 ## 兼容性说明
 

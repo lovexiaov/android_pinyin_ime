@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'android_pinyin_ime'
+rootProject.name = 'IMELite'
 include ':app'
