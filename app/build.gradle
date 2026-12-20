@@ -21,12 +21,12 @@ def appVersionName = project.findProperty('versionName') ?: '1.0.0'
 def appVersionCode = (project.findProperty('versionCode') ?: '1').toString().toInteger()
 
 android {
-    namespace 'com.android.inputmethod.pinyin'
+    namespace 'cn.lovexiaov.lite.ime'
     compileSdk 36
     ndkVersion '25.2.9519653'
 
     defaultConfig {
-        applicationId 'com.android.inputmethod.pinyin'
+        applicationId 'cn.lovexiaov.lite.ime'
         minSdk 19
         targetSdk 36
         versionCode appVersionCode

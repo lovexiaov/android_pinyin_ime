@@ -28,8 +28,8 @@
 ./gradlew assembleDebug
 # 产物：app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell ime enable com.android.inputmethod.pinyin/.PinyinIME
-adb shell ime set com.android.inputmethod.pinyin/.PinyinIME
+adb shell ime enable cn.lovexiaov.lite.ime/.PinyinIME
+adb shell ime set cn.lovexiaov.lite.ime/.PinyinIME
 ```
 
 命令行安装后如果默认输入法被系统换回，重新执行 `ime set` 即可。

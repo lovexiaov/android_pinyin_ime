@@ -17,8 +17,8 @@ so manually move them:
 * lib/com/
 * lib/com/android/
 * lib/com/android/inputmethod/
-* lib/com/android/inputmethod/pinyin/
-* lib/com/android/inputmethod/pinyin/IPinyinDecoderService.aidl
+* lib/cn/lovexiaov/lite/ime/
+* lib/cn/lovexiaov/lite/ime/IPinyinDecoderService.aidl
 * proguard.cfg
 * proguard.flags
 

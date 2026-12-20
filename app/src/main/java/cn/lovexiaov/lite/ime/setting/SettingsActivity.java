@@ -1,0 +1,213 @@
+/*
+ * Copyright (C) 2009 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package cn.lovexiaov.lite.ime.setting;
+
+import android.app.AlertDialog;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.RemoteException;
+import android.preference.CheckBoxPreference;
+import android.preference.ListPreference;
+import android.preference.Preference;
+import android.preference.PreferenceActivity;
+import android.preference.PreferenceManager;
+import android.preference.PreferenceScreen;
+import android.util.Log;
+
+import cn.lovexiaov.lite.ime.ClipboardHistoryManager;
+import cn.lovexiaov.lite.ime.IPinyinDecoderService;
+import cn.lovexiaov.lite.ime.PhraseStore;
+import cn.lovexiaov.lite.ime.PinyinDecoderService;
+import cn.lovexiaov.lite.ime.R;
+
+/**
+ * Setting activity of Pinyin IME.
+ */
+public class SettingsActivity extends PreferenceActivity
+    implements Preference.OnPreferenceChangeListener, Preference.OnPreferenceClickListener {
+
+  private static final String TAG = "SettingsActivity";
+
+  private CheckBoxPreference mKeySoundPref;
+  private CheckBoxPreference mVibratePref;
+  private CheckBoxPreference mPredictionPref;
+  private ListPreference mKeyboardHeightPref;
+
+  @Override protected void onCreate(Bundle savedInstanceState) {
+    setTheme(R.style.SettingsTheme);
+    super.onCreate(savedInstanceState);
+    // Apply defaults for keys that have never been written, without touching
+    // values the user already changed.
+    PreferenceManager.setDefaultValues(this, R.xml.settings, true);
+    addPreferencesFromResource(R.xml.settings);
+
+    PreferenceScreen prefSet = getPreferenceScreen();
+
+    mKeySoundPref =
+        (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_sound_key));
+    mVibratePref =
+        (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_vibrate_key));
+    mPredictionPref =
+        (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_prediction_key));
+    mKeyboardHeightPref =
+        (ListPreference) prefSet.findPreference(getString(R.string.setting_keyboard_height_key));
+
+    prefSet.setOnPreferenceChangeListener(this);
+    if (null != mKeyboardHeightPref) {
+      mKeyboardHeightPref.setOnPreferenceChangeListener(this);
+    }
+    Preference clearClipboard = prefSet.findPreference(
+        getString(R.string.setting_clear_clipboard_key));
+    if (null != clearClipboard) clearClipboard.setOnPreferenceClickListener(this);
+    Preference clearPhrases = prefSet.findPreference(
+        getString(R.string.setting_clear_phrases_key));
+    if (null != clearPhrases) clearPhrases.setOnPreferenceClickListener(this);
+    Preference clearLearning = prefSet.findPreference(
+        getString(R.string.setting_clear_learning_key));
+    if (null != clearLearning) clearLearning.setOnPreferenceClickListener(this);
+
+    Settings.getInstance(PreferenceManager.getDefaultSharedPreferences(getApplicationContext()));
+
+    updateWidgets();
+  }
+
+  @Override protected void onResume() {
+    super.onResume();
+    updateWidgets();
+  }
+
+  @Override protected void onDestroy() {
+    Settings.releaseInstance();
+    super.onDestroy();
+  }
+
+  @Override protected void onPause() {
+    super.onPause();
+    Settings.setKeySound(mKeySoundPref.isChecked());
+    Settings.setVibrate(mVibratePref.isChecked());
+    Settings.setPrediction(mPredictionPref.isChecked());
+
+    Settings.writeBack();
+
+    // Fuzzy Pinyin toggles take effect immediately; the decoder runs in the
+    // same process as this activity.
+    PinyinDecoderService.applyFuzzyMaskFromPrefs(getApplicationContext());
+  }
+
+  @Override public boolean onPreferenceChange(Preference preference, Object newValue) {
+    if (preference == mKeyboardHeightPref && null != newValue) {
+      updateKeyboardHeightSummary(String.valueOf(newValue));
+    }
+    return true;
+  }
+
+  @Override public boolean onPreferenceClick(Preference preference) {
+    String key = preference.getKey();
+    if (null == key) return false;
+    if (key.equals(getString(R.string.setting_clear_clipboard_key))) {
+      confirmClear(R.string.setting_clear_clipboard_message, new Runnable() {
+        @Override public void run() {
+          ClipboardHistoryManager.getInstance(SettingsActivity.this).clear();
+        }
+      });
+      return true;
+    }
+    if (key.equals(getString(R.string.setting_clear_phrases_key))) {
+      confirmClear(R.string.setting_clear_phrases_message, new Runnable() {
+        @Override public void run() {
+          PhraseStore.getInstance(SettingsActivity.this).clear();
+        }
+      });
+      return true;
+    }
+    if (key.equals(getString(R.string.setting_clear_learning_key))) {
+      confirmClear(R.string.setting_clear_learning_message, new Runnable() {
+        @Override public void run() {
+          clearLearningData();
+        }
+      });
+      return true;
+    }
+    return false;
+  }
+
+  private void confirmClear(int messageRes, final Runnable onConfirmed) {
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.setting_clear_confirm_title)
+        .setMessage(messageRes)
+        .setPositiveButton(R.string.setting_clear_ok,
+            new DialogInterface.OnClickListener() {
+              @Override public void onClick(DialogInterface dialog, int which) {
+                onConfirmed.run();
+              }
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  private void clearLearningData() {
+    Intent intent = new Intent(this, PinyinDecoderService.class);
+    final ServiceConnection connection = new ServiceConnection() {
+      @Override public void onServiceConnected(ComponentName name, IBinder service) {
+        IPinyinDecoderService decoder = IPinyinDecoderService.Stub.asInterface(service);
+        try {
+          if (null != decoder) decoder.clearUserDict();
+        } catch (RemoteException e) {
+          Log.w(TAG, "Unable to clear user dictionary", e);
+        }
+        try {
+          unbindService(this);
+        } catch (IllegalArgumentException e) {
+          // Already unbound.
+        }
+      }
+
+      @Override public void onServiceDisconnected(ComponentName name) {
+      }
+    };
+    try {
+      if (!bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
+        Log.w(TAG, "Unable to bind decoder service to clear learning data");
+      }
+    } catch (SecurityException e) {
+      Log.w(TAG, "Unable to bind decoder service", e);
+    }
+  }
+
+  private void updateWidgets() {
+    mKeySoundPref.setChecked(Settings.getKeySound());
+    mVibratePref.setChecked(Settings.getVibrate());
+    mPredictionPref.setChecked(Settings.getPrediction());
+    if (null != mKeyboardHeightPref) {
+      updateKeyboardHeightSummary(mKeyboardHeightPref.getValue());
+    }
+  }
+
+  private void updateKeyboardHeightSummary(String value) {
+    if (null == mKeyboardHeightPref) return;
+    int index = mKeyboardHeightPref.findIndexOfValue(value);
+    if (index >= 0) {
+      mKeyboardHeightPref.setSummary(mKeyboardHeightPref.getEntries()[index]);
+    }
+  }
+
+}

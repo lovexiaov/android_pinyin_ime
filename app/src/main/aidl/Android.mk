@@ -3,8 +3,8 @@ include $(CLEAR_VARS)
 
 LOCAL_SRC_FILES := \
          $(call all-subdir-java-files) \
-         com/android/inputmethod/pinyin/IPinyinDecoderService.aidl
+         cn/lovexiaov/lite/ime/IPinyinDecoderService.aidl
 
-LOCAL_MODULE := com.android.inputmethod.pinyin.lib
+LOCAL_MODULE := cn.lovexiaov.lite.ime.lib
 
 include $(BUILD_STATIC_JAVA_LIBRARY)
