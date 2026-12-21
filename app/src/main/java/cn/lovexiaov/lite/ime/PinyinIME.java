@@ -359,10 +359,15 @@ public class PinyinIME extends InputMethodService {
       keyChar = ' ';
     } else if (keyCode == KeyEvent.KEYCODE_APOSTROPHE) {
       keyChar = '\'';
+    } else if (keyCode == KeyEvent.KEYCODE_MINUS) {
+      keyChar = '-';
+    } else if (keyCode == KeyEvent.KEYCODE_PLUS) {
+      keyChar = '+';
     }
     if (mInputModeSwitcher.isEnglishWithSkb()) {
       boolean handled = mImEn.processKey(getCurrentInputConnection(), event,
-          mInputModeSwitcher.isEnglishUpperCaseWithSkb(), realAction);
+          mInputModeSwitcher.isEnglishUpperCaseWithSkb(), realAction,
+          mInputModeSwitcher.isAutoCapitalizeEnabled());
       if (handled && realAction) {
         if (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z
             && mInputModeSwitcher.finishOneShotUpper()) {
@@ -382,10 +387,11 @@ public class PinyinIME extends InputMethodService {
       } else if (mImeState == ImeState.STATE_COMPOSING) {
         return processStateEditComposing(keyChar, keyCode, event, realAction);
       }
-    } else {
-      if (0 != keyChar && realAction) {
+    } else if (0 != keyChar) {
+      if (realAction) {
         commitResultText(String.valueOf((char) keyChar));
       }
+      return true;
     }
 
     return false;
@@ -472,6 +478,7 @@ public class PinyinIME extends InputMethodService {
       if (keyCode == KeyEvent.KEYCODE_SPACE) {
         if (!realAction) return true;
         if (mInputModeSwitcher.isEnglishWithSkb()
+            && mInputModeSwitcher.isAutoCapitalizeEnabled()
             && mImEn.processDoubleSpacePeriod(getCurrentInputConnection())) {
           syncEnglishSentenceCase();
           return true;
@@ -1228,7 +1235,8 @@ public class PinyinIME extends InputMethodService {
     if (null == mCandidatesContainer || null == mInputModeSwitcher) return;
     boolean idle = ImeState.STATE_IDLE == mImeState && mDecInfo.length() == 0;
     boolean collapseIdle = Settings.isAutoCollapseCandidates(this) && idle;
-    int target = collapseIdle ? View.GONE : View.VISIBLE;
+    boolean modeHidden = !mInputModeSwitcher.shouldShowCandidatesStrip();
+    int target = (collapseIdle || modeHidden) ? View.GONE : View.VISIBLE;
     if (mCandidatesContainer.getVisibility() != target) {
       mCandidatesContainer.setVisibility(target);
     }
@@ -1541,6 +1549,8 @@ public class PinyinIME extends InputMethodService {
   public boolean handleDeleteGestureUp() {
     InputConnection ic = getCurrentInputConnection();
     if (null == ic) return false;
+    // Never snapshot or expose the contents of password-like fields.
+    if (mInputModeSwitcher.isPasswordField()) return false;
     resetToIdleState(false);
     CharSequence beforeCs = ic.getTextBeforeCursor(100000, 0);
     CharSequence afterCs = ic.getTextAfterCursor(100000, 0);
@@ -1559,6 +1569,7 @@ public class PinyinIME extends InputMethodService {
 
   /** Swipe down on the delete key: restores the last cleared text. */
   public boolean handleDeleteGestureDown() {
+    if (mInputModeSwitcher.isPasswordField()) return false;
     if (null == mLastCleared) {
       showHintBanner(R.string.hint_undo_none);
       return false;

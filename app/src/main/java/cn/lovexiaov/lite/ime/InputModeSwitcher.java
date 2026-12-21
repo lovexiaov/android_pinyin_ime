@@ -95,6 +95,23 @@ public class InputModeSwitcher {
   private static final int MASK_SKB_LAYOUT_PHONE = 0x50000000;
 
   /**
+   * A kind of soft keyboard layout for numeric fields (numbers, PINs,
+   * decimal/signed numeric input).
+   */
+  private static final int MASK_SKB_LAYOUT_NUMBER = 0x60000000;
+
+  /**
+   * A kind of soft keyboard layout for numeric password/PIN fields: digits
+   * and delete only.
+   */
+  private static final int MASK_SKB_LAYOUT_NUMBER_PIN = 0x70000000;
+
+  /**
+   * A kind of soft keyboard layout for date and time fields.
+   */
+  private static final int MASK_SKB_LAYOUT_DATETIME = 0x80000000;
+
+  /**
    * Used to indicate which language the current input mode is in. If the
    * current input mode works with a none-QWERTY soft keyboard, these bits are
    * also used to get language information. For example, a Chinese symbol soft
@@ -189,6 +206,21 @@ public class InputModeSwitcher {
    * Mode for inputing phone numbers.
    */
   public static final int MODE_SKB_PHONE_SYM = (MASK_SKB_LAYOUT_PHONE | MASK_CASE_UPPER);
+
+  /**
+   * Mode for inputing numbers with a numeric soft keyboard.
+   */
+  public static final int MODE_SKB_NUMBER = MASK_SKB_LAYOUT_NUMBER;
+
+  /**
+   * Mode for inputing numeric passwords/PINs with a digits-only keypad.
+   */
+  public static final int MODE_SKB_NUMBER_PIN = MASK_SKB_LAYOUT_NUMBER_PIN;
+
+  /**
+   * Mode for inputing date/time values with a numeric keypad and separators.
+   */
+  public static final int MODE_SKB_DATETIME = MASK_SKB_LAYOUT_DATETIME;
 
   /**
    * Mode for inputing Chinese with a hardware keyboard.
@@ -434,12 +466,19 @@ public class InputModeSwitcher {
         return R.xml.skb_smiley;
       case MASK_SKB_LAYOUT_PHONE:
         return R.xml.skb_phone;
+      case MASK_SKB_LAYOUT_NUMBER:
+        return R.xml.skb_number;
+      case MASK_SKB_LAYOUT_NUMBER_PIN:
+        return R.xml.skb_number_pin;
+      case MASK_SKB_LAYOUT_DATETIME:
+        return R.xml.skb_datetime;
     }
     return 0;
   }
 
   // Return the icon to update.
   public int switchLanguageWithHkb() {
+    if (isEnglishOnlyEditor(mEditorInfo)) return mInputIcon;
     int newInputMode = MODE_HKB_CHINESE;
     mInputIcon = R.drawable.ime_pinyin;
 
@@ -455,6 +494,14 @@ public class InputModeSwitcher {
   // Return the icon to update.
   public int switchModeForUserKey(int userKey) {
     int newInputMode = MODE_UNSET;
+
+    // Password / email / URI fields stay in English. Symbols are still
+    // available, but language and Chinese-only smiley keys do nothing so
+    // Chinese composition can never take over these fields.
+    if (isEnglishOnlyEditor(mEditorInfo)
+        && (USERDEF_KEYCODE_LANG_2 == userKey || USERDEF_KEYCODE_SMILEY_6 == userKey)) {
+      return mInputIcon;
+    }
 
     if (USERDEF_KEYCODE_LANG_2 == userKey) {
       if (MODE_SKB_CHINESE == mInputMode) {
@@ -542,6 +589,68 @@ public class InputModeSwitcher {
     return mInputIcon;
   }
 
+  /** True when the editor is a password/visible-password field. */
+  public static boolean isPasswordEditor(EditorInfo info) {
+    if (null == info) return false;
+    int type = info.inputType;
+    int cls = type & EditorInfo.TYPE_MASK_CLASS;
+    int variation = type & EditorInfo.TYPE_MASK_VARIATION;
+    if (EditorInfo.TYPE_CLASS_TEXT == cls) {
+      return variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
+          || variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+          || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+    }
+    if (EditorInfo.TYPE_CLASS_NUMBER == cls) {
+      return variation == EditorInfo.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+    return false;
+  }
+
+  /** True when the editor is an email address field. */
+  public static boolean isEmailEditor(EditorInfo info) {
+    if (null == info) return false;
+    int type = info.inputType;
+    if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
+    int variation = type & EditorInfo.TYPE_MASK_VARIATION;
+    return variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
+  }
+
+  /** True when the editor is a URI / browser address field. */
+  public static boolean isUriEditor(EditorInfo info) {
+    if (null == info) return false;
+    int type = info.inputType;
+    if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
+    int variation = type & EditorInfo.TYPE_MASK_VARIATION;
+    return variation == EditorInfo.TYPE_TEXT_VARIATION_URI;
+  }
+
+  /** Password, email and URI fields should start in plain lowercase English. */
+  private static boolean isEnglishOnlyEditor(EditorInfo info) {
+    return isPasswordEditor(info) || isEmailEditor(info) || isUriEditor(info);
+  }
+
+  /**
+   * Numeric/phone/datetime editors force the input language to English for
+   * the duration of that field only. They must not overwrite the user's
+   * recent Chinese/English QWERTY choice for the next normal text field.
+   */
+  private static boolean isEnglishForcedEditor(EditorInfo info) {
+    if (null == info) return false;
+    if (isEnglishOnlyEditor(info)) return true;
+    int cls = info.inputType & EditorInfo.TYPE_MASK_CLASS;
+    return EditorInfo.TYPE_CLASS_NUMBER == cls
+        || EditorInfo.TYPE_CLASS_PHONE == cls
+        || EditorInfo.TYPE_CLASS_DATETIME == cls;
+  }
+
+  private int defaultQwertyMode() {
+    if ((mRecentLauageInputMode & MASK_LANGUAGE) == MASK_LANGUAGE_CN) {
+      return MODE_SKB_CHINESE;
+    }
+    return MODE_SKB_ENGLISH_LOWER;
+  }
+
   // Return the icon to update.
   public int requestInputWithHkb(EditorInfo editorInfo) {
     mShortMessageField = false;
@@ -558,13 +667,10 @@ public class InputModeSwitcher {
         english = true;
         break;
       case EditorInfo.TYPE_CLASS_TEXT:
-        int v = editorInfo.inputType & EditorInfo.TYPE_MASK_VARIATION;
-        if (v == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            || v == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
-            || v == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            || v == EditorInfo.TYPE_TEXT_VARIATION_URI) {
+        if (isEnglishOnlyEditor(editorInfo)) {
           english = true;
-        } else if (v == EditorInfo.TYPE_TEXT_VARIATION_SHORT_MESSAGE) {
+        } else if ((editorInfo.inputType & EditorInfo.TYPE_MASK_VARIATION)
+            == EditorInfo.TYPE_TEXT_VARIATION_SHORT_MESSAGE) {
           mShortMessageField = true;
         }
         break;
@@ -603,48 +709,37 @@ public class InputModeSwitcher {
 
     switch (editorInfo.inputType & EditorInfo.TYPE_MASK_CLASS) {
       case EditorInfo.TYPE_CLASS_NUMBER:
+        if ((editorInfo.inputType & EditorInfo.TYPE_MASK_VARIATION)
+            == EditorInfo.TYPE_NUMBER_VARIATION_PASSWORD) {
+          newInputMode = MODE_SKB_NUMBER_PIN;
+        } else {
+          newInputMode = MODE_SKB_NUMBER;
+        }
+        break;
       case EditorInfo.TYPE_CLASS_DATETIME:
-        newInputMode = MODE_SKB_SYMBOL1_EN;
+        newInputMode = MODE_SKB_DATETIME;
         break;
       case EditorInfo.TYPE_CLASS_PHONE:
         newInputMode = MODE_SKB_PHONE_NUM;
         break;
       case EditorInfo.TYPE_CLASS_TEXT:
-        int v = editorInfo.inputType & EditorInfo.TYPE_MASK_VARIATION;
-        if (v == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            || v == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
-            || v == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            || v == EditorInfo.TYPE_TEXT_VARIATION_URI) {
-          // If the application request English mode, we switch to it.
+        if (isEnglishOnlyEditor(editorInfo)) {
+          // Password / email / URI fields start in lowercase English with
+          // auto-capitalization and shortcuts disabled.
           newInputMode = MODE_SKB_ENGLISH_LOWER;
         } else {
-          if (v == EditorInfo.TYPE_TEXT_VARIATION_SHORT_MESSAGE) {
+          if ((editorInfo.inputType & EditorInfo.TYPE_MASK_VARIATION)
+              == EditorInfo.TYPE_TEXT_VARIATION_SHORT_MESSAGE) {
             mShortMessageField = true;
           }
-          // If the application do not request English mode, we will
-          // try to keep the previous mode.
-          int skbLayout = (mInputMode & MASK_SKB_LAYOUT);
-          newInputMode = mInputMode;
-          if (0 == skbLayout) {
-            if ((mInputMode & MASK_LANGUAGE) == MASK_LANGUAGE_CN) {
-              newInputMode = MODE_SKB_CHINESE;
-            } else {
-              newInputMode = MODE_SKB_ENGLISH_LOWER;
-            }
-          }
+          // Normal text fields always return to the QWERTY keyboard in the
+          // most recently used language. This avoids carrying a numeric or
+          // symbol layout over from the previous field.
+          newInputMode = defaultQwertyMode();
         }
         break;
       default:
-        // Try to keep the previous mode.
-        int skbLayout = (mInputMode & MASK_SKB_LAYOUT);
-        newInputMode = mInputMode;
-        if (0 == skbLayout) {
-          if ((mInputMode & MASK_LANGUAGE) == MASK_LANGUAGE_CN) {
-            newInputMode = MODE_SKB_CHINESE;
-          } else {
-            newInputMode = MODE_SKB_ENGLISH_LOWER;
-          }
-        }
+        newInputMode = defaultQwertyMode();
         break;
     }
 
@@ -687,6 +782,38 @@ public class InputModeSwitcher {
     return mCapsLock;
   }
 
+  /** True while the current editor is a password/visible-password field. */
+  public boolean isPasswordField() {
+    return isPasswordEditor(mEditorInfo);
+  }
+
+  /**
+   * Auto-capitalization and double-space period are text conveniences that
+   * must stay off for passwords, email addresses and URIs.
+   */
+  public boolean isAutoCapitalizeEnabled() {
+    return !isEnglishOnlyEditor(mEditorInfo);
+  }
+
+  /**
+   * The candidate strip (including the clipboard quick bar) is hidden on
+   * numeric/phone/datetime keypads and on password fields, so candidate UI
+   * and clipboard shortcuts never cover sensitive or fixed-format input.
+   */
+  public boolean shouldShowCandidatesStrip() {
+    int layout = (mInputMode & MASK_SKB_LAYOUT);
+    if (MASK_SKB_LAYOUT_NUMBER == layout
+        || MASK_SKB_LAYOUT_NUMBER_PIN == layout
+        || MASK_SKB_LAYOUT_DATETIME == layout
+        || MASK_SKB_LAYOUT_PHONE == layout) {
+      return false;
+    }
+    if (isPasswordEditor(mEditorInfo)) {
+      return false;
+    }
+    return true;
+  }
+
   /**
    * Toggles caps lock while in English QWERTY mode. Returns true when the
    * keyboard case/state changed and should be redrawn.
@@ -722,7 +849,7 @@ public class InputModeSwitcher {
    * keyboard case changed.
    */
   public boolean syncSentenceCase(InputConnection inputContext) {
-    if (!isEnglishWithSkb()) return false;
+    if (!isEnglishWithSkb() || !isAutoCapitalizeEnabled()) return false;
     boolean sentenceStart = null != inputContext
         && EnglishInputProcessor.isSentenceStart(inputContext);
     if (mCapsLock) return false;
@@ -804,7 +931,10 @@ public class InputModeSwitcher {
     }
 
     int skbLayout = (mInputMode & MASK_SKB_LAYOUT);
-    if (MASK_SKB_LAYOUT_QWERTY == skbLayout || 0 == skbLayout) {
+    boolean forcedEnglish = isEnglishForcedEditor(mEditorInfo)
+        && (MODE_SKB_ENGLISH_LOWER == mInputMode || MODE_SKB_ENGLISH_UPPER == mInputMode
+            || MODE_HKB_ENGLISH == mInputMode);
+    if (!forcedEnglish && (MASK_SKB_LAYOUT_QWERTY == skbLayout || 0 == skbLayout)) {
       mRecentLauageInputMode = mInputMode;
     }
 
@@ -833,9 +963,20 @@ public class InputModeSwitcher {
     int language = (mInputMode & MASK_LANGUAGE);
     int layout = (mInputMode & MASK_SKB_LAYOUT);
     int charcase = (mInputMode & MASK_CASE);
-    int variation = mEditorInfo.inputType & EditorInfo.TYPE_MASK_VARIATION;
 
-    if (MASK_SKB_LAYOUT_PHONE != layout) {
+    if (MASK_SKB_LAYOUT_PHONE == layout) {
+      mToggleStates.mRowIdToEnable = KeyRow.DEFAULT_ROW_ID;
+      if (MASK_CASE_UPPER == charcase) {
+        states[statesNum] = mToggleStatePhoneSym;
+        statesNum++;
+      }
+    } else if (MASK_SKB_LAYOUT_NUMBER == layout
+        || MASK_SKB_LAYOUT_NUMBER_PIN == layout
+        || MASK_SKB_LAYOUT_DATETIME == layout) {
+      // Numeric keypads only have one page of keys (plus the enter action
+      // state appended below).
+      mToggleStates.mRowIdToEnable = KeyRow.DEFAULT_ROW_ID;
+    } else {
       if (MASK_LANGUAGE_CN == language) {
         // Chinese and Chinese symbol are always the default states,
         // do not add a toggling operation.
@@ -872,19 +1013,14 @@ public class InputModeSwitcher {
 
       // Toggle rows for QWERTY.
       mToggleStates.mRowIdToEnable = KeyRow.DEFAULT_ROW_ID;
-      if (variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS) {
+      if (isEmailEditor(mEditorInfo)) {
         mToggleStates.mRowIdToEnable = mToggleRowEmailAddress;
-      } else if (variation == EditorInfo.TYPE_TEXT_VARIATION_URI) {
+      } else if (isUriEditor(mEditorInfo)) {
         mToggleStates.mRowIdToEnable = mToggleRowUri;
       } else if (MASK_LANGUAGE_CN == language) {
         mToggleStates.mRowIdToEnable = mToggleRowCn;
       } else if (MASK_LANGUAGE_EN == language) {
         mToggleStates.mRowIdToEnable = mToggleRowEn;
-      }
-    } else {
-      if (MASK_CASE_UPPER == charcase) {
-        states[statesNum] = mToggleStatePhoneSym;
-        statesNum++;
       }
     }
 

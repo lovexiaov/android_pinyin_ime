@@ -285,6 +285,10 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     SoftKeyboard skb = mMajorView.getSoftKeyboard();
     if (null == skb) return;
     skb.enableToggleStates(mInputModeSwitcher.getToggleStates());
+    // Toggle states change the drawn rows and key labels in place. The
+    // keyboard view keeps its own display list, so it has to be invalidated
+    // as well or switching between email/URI rows leaves the old row visible.
+    mMajorView.invalidate();
     invalidate();
     return;
   }

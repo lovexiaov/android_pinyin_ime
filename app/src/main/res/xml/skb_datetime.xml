@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2009 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- Numeric keypad with date/time separators. -->
+<keyboard
+  skb_template="@xml/skb_template1"
+  skb_cache_flag="true"
+  width="25%p"
+  height="25%p"
+  key_type="0"
+  repeat="false"
+  balloon="false">
+
+  <row>
+    <keys splitter="|" labels="1|2|3" codes="8|9|10"/>
+    <key code="67" label="删除" key_type="1" repeat="true"/>
+  </row>
+
+  <row>
+    <keys splitter="|" labels="4|5|6" codes="11|12|13"/>
+    <key label="-" key_type="1"/>
+  </row>
+
+  <row>
+    <keys splitter="|" labels="7|8|9" codes="14|15|16"/>
+    <key label="/" key_type="1"/>
+  </row>
+
+  <row>
+    <key code="7" label="0" width="50%p"/>
+    <key label=":" key_type="1"/>
+    <key id="8"/>
+  </row>
+</keyboard>

@@ -28,18 +28,20 @@ public class EnglishInputProcessor {
 
   public boolean processKey(InputConnection inputContext, KeyEvent event, boolean upperCase,
       boolean realAction) {
+    return processKey(inputContext, event, upperCase, realAction, true);
+  }
+
+  public boolean processKey(InputConnection inputContext, KeyEvent event, boolean upperCase,
+      boolean realAction, boolean autoCapitalize) {
     if (null == inputContext || null == event) return false;
 
     int keyCode = event.getKeyCode();
-
-    CharSequence prefix = null;
-    prefix = inputContext.getTextBeforeCursor(2, 0);
 
     int keyChar;
     keyChar = 0;
     if (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z) {
       keyChar = keyCode - KeyEvent.KEYCODE_A + 'a';
-      if (upperCase || isSentenceStart(inputContext)) {
+      if (upperCase || (autoCapitalize && isSentenceStart(inputContext))) {
         keyChar = keyChar + 'A' - 'a';
       }
     } else if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
@@ -53,6 +55,8 @@ public class EnglishInputProcessor {
     } else if (keyCode == KeyEvent.KEYCODE_AT) {
       keyChar = '@';
     } else if (keyCode == KeyEvent.KEYCODE_SLASH) keyChar = '/';
+    else if (keyCode == KeyEvent.KEYCODE_MINUS) keyChar = '-';
+    else if (keyCode == KeyEvent.KEYCODE_PLUS) keyChar = '+';
 
     if (0 == keyChar) {
       mLastKeyCode = keyCode;

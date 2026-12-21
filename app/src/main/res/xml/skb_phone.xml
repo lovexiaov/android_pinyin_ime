@@ -59,7 +59,7 @@
       <toggle_state state_id="@string/toggle_phone_sym" label="\#"/>
         icon="@drawable/numpound"/>
     </key>
-    <key code="67" key_type="1" repeat="true"/>
+    <key code="67" label="删除" key_type="1" repeat="true"/>
   </row>
 
   <row>
