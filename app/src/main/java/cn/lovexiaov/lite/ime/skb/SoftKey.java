@@ -58,6 +58,12 @@ public class SoftKey {
 
   protected String mKeyLabel;
 
+  /**
+   * Optional secondary label produced by swiping up on this key. It is also
+   * drawn as a small hint in the key's corner.
+   */
+  protected String mSwipeUpLabel;
+
   public int mKeyCode;
 
   /**
@@ -136,6 +142,14 @@ public class SoftKey {
 
   public String getKeyLabel() {
     return mKeyLabel;
+  }
+
+  public String getSwipeUpLabel() {
+    return mSwipeUpLabel;
+  }
+
+  public void setSwipeUpLabel(String label) {
+    mSwipeUpLabel = label;
   }
 
   public void changeCase(boolean upperCase) {

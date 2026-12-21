@@ -36,6 +36,7 @@
     <string name="toggle_row_en">13</string>
     <string name="toggle_row_uri">14</string>
     <string name="toggle_row_emailaddress">15</string>
+    <string name="toggle_en_caps">16</string>
     <string name="toggle_phone_sym">3</string>
 
     <!-- settings related -->

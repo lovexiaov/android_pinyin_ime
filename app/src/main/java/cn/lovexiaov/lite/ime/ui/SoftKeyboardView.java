@@ -28,6 +28,7 @@ import android.os.Vibrator;
 import android.util.AttributeSet;
 import android.view.View;
 
+import cn.lovexiaov.lite.ime.R;
 import cn.lovexiaov.lite.ime.common.Environment;
 import cn.lovexiaov.lite.ime.setting.Settings;
 import cn.lovexiaov.lite.ime.skb.SoftKey;
@@ -134,6 +135,7 @@ public class SoftKeyboardView extends View {
   private Paint mPaint;
   private FontMetricsInt mFmi;
   private boolean mDimSkb;
+  private int mSwipeHintColor;
 
   private Context mContext;
 
@@ -147,6 +149,7 @@ public class SoftKeyboardView extends View {
     mPaint.setAntiAlias(true);
     mPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     mFmi = mPaint.getFontMetricsInt();
+    mSwipeHintColor = context.getResources().getColor(R.color.footnote_color);
   }
 
   public boolean setSoftKeyboard(SoftKeyboard softSkb) {
@@ -450,6 +453,7 @@ public class SoftKeyboardView extends View {
   private void drawSoftKey(Canvas canvas, SoftKey softKey, int keyXMargin, int keyYMargin) {
     Drawable bg;
     int textColor;
+    float restoreTextSize = mPaint.getTextSize();
     if (mKeyPressed && softKey == mSoftKeyDown) {
       bg = softKey.getKeyHlBg();
       textColor = softKey.getColorHl();
@@ -495,6 +499,22 @@ public class SoftKeyboardView extends View {
       float baseline = softKey.mTop + (softKey.height() - (fm.ascent + fm.descent)) / 2.0f;
       canvas.drawText(keyLabel, x, baseline, mPaint);
       mPaint.setTextSize(originalSize);
+    }
+
+    // Small corner hint for the character produced by swiping up on the key.
+    String swipeLabel = softKey.getSwipeUpLabel();
+    if (null != swipeLabel && swipeLabel.length() > 0) {
+      float density = getResources().getDisplayMetrics().density;
+      float hintSize = Math.max(mNormalKeyTextSize * 0.42f, 8f * density);
+      mPaint.setTextSize(hintSize);
+      mPaint.setColor(mSwipeHintColor);
+      float pad = 4.5f * density;
+      float hintWidth = mPaint.measureText(swipeLabel);
+      FontMetricsInt hintFm = mPaint.getFontMetricsInt();
+      float hintX = softKey.mRight - keyXMargin - pad - hintWidth;
+      float hintBaseline = softKey.mTop + keyYMargin + pad - hintFm.ascent;
+      canvas.drawText(swipeLabel, hintX, hintBaseline, mPaint);
+      mPaint.setTextSize(restoreTextSize);
     }
   }
 

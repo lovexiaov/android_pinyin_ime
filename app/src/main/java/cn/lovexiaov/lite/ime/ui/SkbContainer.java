@@ -190,19 +190,24 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
   private Context mContext;
 
   // Key gestures: slide on space to move the cursor, slide on delete to
-  // clear the editor (up) or restore it (down).
+  // clear the editor (up) or restore it (down), swipe up on keys with a
+  // secondary label to input it, and swipe up on Shift to lock caps.
   private static final int KEY_GESTURE_NONE = 0;
   private static final int KEY_GESTURE_SPACE = 1;
   private static final int KEY_GESTURE_DELETE = 2;
+  private static final int KEY_GESTURE_SWIPE_UP = 3;
+  private static final int KEY_GESTURE_SHIFT_CAPS = 4;
   private int mKeyGesture = KEY_GESTURE_NONE;
   private boolean mGestureActive = false;
   private boolean mDeleteSwipeTriggered = false;
+  private boolean mSwipeUpTriggered = false;
   private float mGestureDownX;
   private float mGestureDownY;
   private float mLastGestureX;
   private float mSlideAccumX;
   private int mSlideStepPx;
   private int mDeleteThresholdPx;
+  private int mSwipeUpThresholdPx;
 
   public SkbContainer(Context context, AttributeSet attrs) {
     super(context, attrs);
@@ -325,32 +330,47 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     mKeyGesture = KEY_GESTURE_NONE;
     mGestureActive = false;
     mDeleteSwipeTriggered = false;
+    mSwipeUpTriggered = false;
     mSlideAccumX = 0;
     mWaitForTouchUp = false;
     resetKeyPress(0);
+  }
+
+  private void configureKeyGesture() {
+    mKeyGesture = KEY_GESTURE_NONE;
+    mSwipeUpTriggered = false;
+    if (null == mSoftKeyDown || mPopupSkbShow) return;
+    int keyCode = mSoftKeyDown.getKeyCode();
+    boolean keyCodeKey = mSoftKeyDown.isKeyCodeKey();
+    if (keyCodeKey && KeyEvent.KEYCODE_SPACE == keyCode) {
+      if ((mService instanceof PinyinIME)
+          && ((PinyinIME) mService).canSlideCursor()) {
+        mKeyGesture = KEY_GESTURE_SPACE;
+        mSlideStepPx = Math.max(1, (int) (mSoftKeyDown.width() * 0.35f));
+      }
+    } else if (keyCodeKey && KeyEvent.KEYCODE_DEL == keyCode) {
+      mKeyGesture = KEY_GESTURE_DELETE;
+      mDeleteThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.55f));
+    } else if (null != mSoftKeyDown.getSwipeUpLabel()) {
+      mKeyGesture = KEY_GESTURE_SWIPE_UP;
+      mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.32f));
+    } else if (mSoftKeyDown.isUserDefKey()
+        && InputModeSwitcher.USERDEF_KEYCODE_SHIFT_1 == keyCode) {
+      mKeyGesture = KEY_GESTURE_SHIFT_CAPS;
+      mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.32f));
+    }
   }
 
   private void beginKeyGesture(int x, int y) {
     mKeyGesture = KEY_GESTURE_NONE;
     mGestureActive = false;
     mDeleteSwipeTriggered = false;
+    mSwipeUpTriggered = false;
     mSlideAccumX = 0;
     mGestureDownX = x;
     mGestureDownY = y;
     mLastGestureX = x;
-    if (null == mSoftKeyDown || mPopupSkbShow) return;
-    if (!mSoftKeyDown.isKeyCodeKey()) return;
-    int keyCode = mSoftKeyDown.getKeyCode();
-    if (KeyEvent.KEYCODE_SPACE == keyCode) {
-      if ((mService instanceof PinyinIME)
-          && ((PinyinIME) mService).canSlideCursor()) {
-        mKeyGesture = KEY_GESTURE_SPACE;
-        mSlideStepPx = Math.max(1, (int) (mSoftKeyDown.width() * 0.35f));
-      }
-    } else if (KeyEvent.KEYCODE_DEL == keyCode) {
-      mKeyGesture = KEY_GESTURE_DELETE;
-      mDeleteThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.55f));
-    }
+    configureKeyGesture();
   }
 
   private boolean handleKeyGestureMove(int x, int y) {
@@ -358,6 +378,25 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
       return false;
     }
     PinyinIME ime = (PinyinIME) mService;
+    if (KEY_GESTURE_SWIPE_UP == mKeyGesture || KEY_GESTURE_SHIFT_CAPS == mKeyGesture) {
+      if (!mSwipeUpTriggered && mGestureDownY - y >= mSwipeUpThresholdPx) {
+        mSwipeUpTriggered = true;
+        mGestureActive = true;
+        mDiscardEvent = true;
+        mWaitForTouchUp = false;
+        mLongPressTimer.removeTimer();
+        if (null != mSkv) mSkv.resetKeyPress(0);
+        if (KEY_GESTURE_SWIPE_UP == mKeyGesture) {
+          String swipeLabel = null == mSoftKeyDown ? null : mSoftKeyDown.getSwipeUpLabel();
+          if (null != swipeLabel && swipeLabel.length() > 0) {
+            ime.responseSwipeUpText(swipeLabel);
+          }
+        } else {
+          ime.toggleShiftCapsFromGesture();
+        }
+      }
+      return mSwipeUpTriggered;
+    }
     if (KEY_GESTURE_SPACE == mKeyGesture) {
       if (!mGestureActive) {
         if (Math.abs(x - mGestureDownX) < mSlideStepPx) return false;
@@ -593,6 +632,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
         SoftKeyboardView skv = inKeyboardView(x, y, mSkvPosInContainer);
         if (null != skv) {
+          SoftKey previousKey = mSoftKeyDown;
           if (skv != mSkv) {
             mSkv = skv;
             mSoftKeyDown = mSkv.onKeyPress(x - mSkvPosInContainer[0], y - mSkvPosInContainer[1],
@@ -604,6 +644,9 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
                 mDiscardEvent = true;
               }
             }
+          }
+          if (mSoftKeyDown != previousKey) {
+            configureKeyGesture();
           }
         }
         break;
@@ -722,7 +765,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
         if (mSoftKeyDown.repeatable()) {
           if (mSoftKeyDown.isUserDefKey()) {
             if (1 == mResponseTimes) {
-              if (mInputModeSwitcher.tryHandleLongPressSwitch(mSoftKeyDown.mKeyCode)) {
+              if (mInputModeSwitcher.tryHandleLongPressSwitch(mSoftKeyDown.getKeyCode())) {
                 mDiscardEvent = true;
                 resetKeyPress(0);
               }

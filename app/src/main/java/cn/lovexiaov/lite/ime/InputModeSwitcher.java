@@ -31,7 +31,7 @@ public class InputModeSwitcher {
   /**
    * User defined key code, used by soft keyboard.
    */
-  private static final int USERDEF_KEYCODE_SHIFT_1 = -1;
+  public static final int USERDEF_KEYCODE_SHIFT_1 = -1;
 
   /**
    * User defined key code, used by soft keyboard.
@@ -288,6 +288,11 @@ public class InputModeSwitcher {
   private int mToggleStateEnUpper;
 
   /**
+   * Key toggling state for English caps-lock mode.
+   */
+  private int mToggleStateEnCaps;
+
+  /**
    * Key toggling state for English symbol mode for the first page.
    */
   private int mToggleStateEnSym1;
@@ -389,6 +394,7 @@ public class InputModeSwitcher {
     mToggleStateCnCand = Integer.parseInt(r.getString(R.string.toggle_cn_cand));
     mToggleStateEnLower = Integer.parseInt(r.getString(R.string.toggle_en_lower));
     mToggleStateEnUpper = Integer.parseInt(r.getString(R.string.toggle_en_upper));
+    mToggleStateEnCaps = Integer.parseInt(r.getString(R.string.toggle_en_caps));
     mToggleStateEnSym1 = Integer.parseInt(r.getString(R.string.toggle_en_sym1));
     mToggleStateEnSym2 = Integer.parseInt(r.getString(R.string.toggle_en_sym2));
     mToggleStateSmiley = Integer.parseInt(r.getString(R.string.toggle_smiley));
@@ -682,6 +688,20 @@ public class InputModeSwitcher {
   }
 
   /**
+   * Toggles caps lock while in English QWERTY mode. Returns true when the
+   * keyboard case/state changed and should be redrawn.
+   */
+  public boolean toggleCapsLock() {
+    if (!isEnglishWithSkb()) return false;
+    mCapsLock = !mCapsLock;
+    mInputMode = mCapsLock ? MODE_SKB_ENGLISH_UPPER : MODE_SKB_ENGLISH_LOWER;
+    mAutoCapUpper = false;
+    mLastShiftWasUpper = false;
+    prepareToggleStates(true);
+    return true;
+  }
+
+  /**
    * Called after a letter was committed in one-shot upper-case mode so the
    * next letter returns to lower-case.
    */
@@ -763,6 +783,10 @@ public class InputModeSwitcher {
   }
 
   public boolean tryHandleLongPressSwitch(int keyCode) {
+    if (USERDEF_KEYCODE_SHIFT_1 == keyCode) {
+      mImeService.toggleShiftCapsFromGesture();
+      return true;
+    }
     if (USERDEF_KEYCODE_LANG_2 == keyCode || USERDEF_KEYCODE_PHONE_SYM_4 == keyCode) {
       mImeService.showOptionsMenu();
       return true;
@@ -827,10 +851,14 @@ public class InputModeSwitcher {
         if (MASK_SKB_LAYOUT_QWERTY == layout) {
           mToggleStates.mQwerty = true;
           mToggleStates.mQwertyUpperCase = false;
-          states[statesNum] = mToggleStateEnLower;
-          if (MASK_CASE_UPPER == charcase) {
+          if (mCapsLock) {
+            mToggleStates.mQwertyUpperCase = true;
+            states[statesNum] = mToggleStateEnCaps;
+          } else if (MASK_CASE_UPPER == charcase) {
             mToggleStates.mQwertyUpperCase = true;
             states[statesNum] = mToggleStateEnUpper;
+          } else {
+            states[statesNum] = mToggleStateEnLower;
           }
           statesNum++;
         } else if (MASK_SKB_LAYOUT_SYMBOL1 == layout) {

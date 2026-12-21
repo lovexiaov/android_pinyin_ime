@@ -230,8 +230,14 @@ public class XmlKeyboardLoader {
   /** Attribute tag of the key codes in a key array. */
   private static final String XMLATTR_KEY_CODES = "codes";
 
+  /** Attribute tag of per-key swipe-up labels in a key array. */
+  private static final String XMLATTR_KEY_SWIPE_UP_LABELS = "swipe_up_labels";
+
   /** Attribute tag of the key label in a key. */
   private static final String XMLATTR_KEY_LABEL = "label";
+
+  /** Attribute tag of the secondary label produced by swiping up on a key. */
+  private static final String XMLATTR_KEY_SWIPE_UP_LABEL = "swipe_up_label";
 
   /** Attribute tag of the key code in a key. */
   private static final String XMLATTR_KEY_CODE = "code";
@@ -514,6 +520,14 @@ public class XmlKeyboardLoader {
                 return null;
               }
             }
+            String swipeUpArr[] = null;
+            String swipeUpLabels = xrp.getAttributeValue(null, XMLATTR_KEY_SWIPE_UP_LABELS);
+            if (null != swipeUpLabels) {
+              swipeUpArr = swipeUpLabels.split(splitter);
+              if (labelArr.length != swipeUpArr.length) {
+                return null;
+              }
+            }
 
             for (int i = 0; i < labelArr.length; i++) {
               softKey = new SoftKey();
@@ -522,6 +536,9 @@ public class XmlKeyboardLoader {
                 keyCode = Integer.valueOf(codeArr[i]);
               }
               softKey.setKeyAttribute(keyCode, labelArr[i], attrKeys.repeat, attrKeys.balloon);
+              if (null != swipeUpArr) {
+                softKey.setSwipeUpLabel(swipeUpArr[i]);
+              }
 
               softKey.setKeyType(mSkbTemplate.getKeyType(attrKeys.keyType), null, null);
 
@@ -608,6 +625,7 @@ public class XmlKeyboardLoader {
       throws XmlPullParserException, IOException {
     int keyCode = getInteger(xrp, XMLATTR_KEY_CODE, 0);
     String keyLabel = getString(xrp, XMLATTR_KEY_LABEL, null);
+    String swipeUpLabel = getString(xrp, XMLATTR_KEY_SWIPE_UP_LABEL, null);
     Drawable keyIcon = getDrawable(xrp, XMLATTR_KEY_ICON, null);
     Drawable keyIconPopup = getDrawable(xrp, XMLATTR_KEY_ICON_POPUP, null);
     int popupSkbId = xrp.getAttributeResourceValue(null, XMLATTR_KEY_POPUP_SKBID, 0);
@@ -656,6 +674,7 @@ public class XmlKeyboardLoader {
 
     // Set the normal state
     softKey.setKeyAttribute(keyCode, keyLabel, attrKey.repeat, attrKey.balloon);
+    softKey.setSwipeUpLabel(swipeUpLabel);
     softKey.setPopupSkbId(popupSkbId);
     softKey.setKeyType(mSkbTemplate.getKeyType(attrKey.keyType), keyIcon, keyIconPopup);
 
@@ -677,6 +696,7 @@ public class XmlKeyboardLoader {
     } else {
       keyCode = getInteger(xrp, XMLATTR_KEY_CODE, 0);
     }
+    String swipeUpLabel = getString(xrp, XMLATTR_KEY_SWIPE_UP_LABEL, null);
     Drawable icon = getDrawable(xrp, XMLATTR_KEY_ICON, null);
     Drawable iconPopup = getDrawable(xrp, XMLATTR_KEY_ICON_POPUP, null);
     if (null == icon && null == keyLabel) {
@@ -692,6 +712,7 @@ public class XmlKeyboardLoader {
     rootState.mKeyIcon = icon;
     rootState.mKeyIconPopup = iconPopup;
     rootState.mKeyLabel = keyLabel;
+    rootState.mSwipeUpLabel = swipeUpLabel;
 
     boolean repeat = getBoolean(xrp, XMLATTR_KEY_REPEAT, attrKey.repeat);
     boolean balloon = getBoolean(xrp, XMLATTR_KEY_BALLOON, attrKey.balloon);

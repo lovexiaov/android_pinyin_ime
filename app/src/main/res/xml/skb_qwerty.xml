@@ -27,7 +27,8 @@
 
   <row>
     <keys splitter="|" labels="Q|W|E|R|T|Y|U|I|O|P"
-      codes="45|51|33|46|48|53|49|37|43|44"/>
+      codes="45|51|33|46|48|53|49|37|43|44"
+      swipe_up_labels="1|2|3|4|5|6|7|8|9|0"/>
   </row>
 
   <!--width 覆盖 keyboard 中的定义-->
@@ -37,14 +38,16 @@
   </row>
 
   <row width="10.205%p">
-    <key label="，" width="14.286%p">
-      <toggle_state state_id="@string/toggle_en_lower" code="-1"
+    <key code="55" label="，" swipe_up_label="。" key_type="1" width="14.286%p">
+      <toggle_state state_id="@string/toggle_en_lower" code="-1" repeat="true"
         icon="@drawable/shift_off_icon"
         icon_popup="@drawable/shift_off_popup_icon" key_type="2"/>
-      <toggle_state state_id="@string/toggle_en_upper" code="-1"
+      <toggle_state state_id="@string/toggle_en_upper" code="-1" repeat="true"
         icon="@drawable/shift_on_icon"
         icon_popup="@drawable/shift_on_popup_icon" key_type="3"/>
-      <toggle_state state_id="@string/toggle_cn_cand" label="'"
+      <toggle_state state_id="@string/toggle_en_caps" code="-1" repeat="true"
+        label="大写" key_type="7"/>
+      <toggle_state state_id="@string/toggle_cn_cand" label="'" swipe_up_label="。"
         key_type="1"/>
     </key>
     <keys splitter="|" labels="Z|X|C|V|B|N|M"
@@ -56,8 +59,7 @@
   <row row_id="@string/toggle_row_cn">
     <key id="4"/>
     <key id="6"/>
-    <key code="62" label="空格" key_type="5" width="34%p"/>
-    <key label="。" key_type="1" width="15%p"/>
+    <key code="62" label="空格" key_type="5" width="49%p"/>
     <key id="1"/>
   </row>
 

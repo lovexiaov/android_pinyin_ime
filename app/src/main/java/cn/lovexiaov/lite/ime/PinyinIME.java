@@ -1128,6 +1128,36 @@ public class PinyinIME extends InputMethodService {
     }
   }
 
+  /**
+   * Commits the secondary character selected by swiping up on a key. When
+   * Chinese text is still being composed, the current sentence is committed
+   * first so the secondary character is appended instead of lost.
+   */
+  public void responseSwipeUpText(String text) {
+    if (null == text || text.length() == 0) return;
+    if (null != mInputModeSwitcher && mInputModeSwitcher.isChineseTextWithSkb()
+        && null != mDecInfo) {
+      if (ImeState.STATE_INPUT == mImeState) {
+        int active = null == mCandidatesContainer
+            ? 0 : mCandidatesContainer.getActiveCandiatePos();
+        commitResultText(mDecInfo.getCurrentFullSent(active));
+      } else if (ImeState.STATE_COMPOSING == mImeState) {
+        commitResultText(mDecInfo.getComposingStr());
+      }
+    }
+    commitResultText(text);
+    resetToIdleState(false);
+    syncEnglishSentenceCase();
+  }
+
+  /** Long-press or swipe-up on Shift toggles English caps lock. */
+  public void toggleShiftCapsFromGesture() {
+    if (null == mInputModeSwitcher) return;
+    if (mInputModeSwitcher.toggleCapsLock() && null != mSkbContainer) {
+      mSkbContainer.updateInputMode();
+    }
+  }
+
   private void showCandidateWindow(boolean showComposingView) {
     if (mEnvironment.needDebug()) {
       Log.d(TAG, "Candidates window is shown. Parent = " + mCandidatesContainer);
