@@ -39,6 +39,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.View.MeasureSpec;
 import android.view.WindowInsets;
 import android.view.ViewGroup.LayoutParams;
@@ -185,6 +186,8 @@ public class PinyinIME extends InputMethodService {
 
   /** Root of the input view, used to overlay transient hints. */
   private FrameLayout mInputRoot;
+  /** Candidate strip + keyboard, hidden while the tool page is open. */
+  private LinearLayout mInputView;
   private TextView mHintBanner;
   private static final int HINT_BANNER_DURATION = 1800;
 
@@ -302,11 +305,18 @@ public class PinyinIME extends InputMethodService {
   }
 
   @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+    if (KeyEvent.KEYCODE_BACK == keyCode && null != mToolPanel && mToolPanel.isShowing()) {
+      return true;
+    }
     if (processKey(event, 0 != event.getRepeatCount())) return true;
     return super.onKeyDown(keyCode, event);
   }
 
   @Override public boolean onKeyUp(int keyCode, KeyEvent event) {
+    if (KeyEvent.KEYCODE_BACK == keyCode && null != mToolPanel && mToolPanel.isShowing()) {
+      dismissToolPanel();
+      return true;
+    }
     if (processKey(event, true)) return true;
     return super.onKeyUp(keyCode, event);
   }
@@ -1233,6 +1243,7 @@ public class PinyinIME extends InputMethodService {
     // Candidates strip on top, keyboard below. Everything lives in the input
     // view so that layout and touch coordinates always agree.
     final LinearLayout inputView = new LinearLayout(this);
+    mInputView = inputView;
     inputView.setOrientation(LinearLayout.VERTICAL);
     inputView.setBackgroundColor(getResources().getColor(R.color.keyboard_background));
     inputView.addView(mCandidatesContainer, new LinearLayout.LayoutParams(
@@ -1244,6 +1255,10 @@ public class PinyinIME extends InputMethodService {
 
     mInputRoot = new FrameLayout(this);
     mInputRoot.addView(inputView, new FrameLayout.LayoutParams(
+        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+    mToolPanel = new ToolPanel(this);
+    mInputRoot.addView(mToolPanel.getView(), new FrameLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
     mHintBanner = new TextView(this);
@@ -1258,26 +1273,8 @@ public class PinyinIME extends InputMethodService {
     bannerLp.topMargin = dp(8);
     mInputRoot.addView(mHintBanner, bannerLp);
 
-    // Apps targeting API 35+ are edge-to-edge by default, and that includes
-    // the IME window: the navigation bar no longer adds padding below the
-    // keyboard, so the gesture pill would cover the bottom key row.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-      inputView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-        @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-          int bottom;
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            bottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-          } else {
-            bottom = insets.getSystemWindowInsetBottom();
-          }
-          if (v.getPaddingBottom() != bottom) {
-            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), bottom);
-          }
-          return insets;
-        }
-      });
-      inputView.requestApplyInsets();
-    }
+    applyBottomInsetPadding(inputView);
+    applyBottomInsetPadding(mToolPanel.getView());
     return mInputRoot;
   }
 
@@ -1416,24 +1413,63 @@ public class PinyinIME extends InputMethodService {
     super.requestHideSelf(flags);
   }
 
-  /** Shows the unified tool panel attached to the IME window. */
+  /** Switches the keyboard area to the unified tool page. */
   private void showToolPanel() {
     showToolPanel(-1);
   }
 
   private void showToolPanel(int tab) {
-    if (null == mSkbContainer) return;
+    if (null == mSkbContainer || null == mInputRoot) return;
     resetToIdleState(false);
-    if (null == mToolPanel) mToolPanel = new ToolPanel(this);
+    if (null == mToolPanel) {
+      mToolPanel = new ToolPanel(this);
+      mInputRoot.addView(mToolPanel.getView(), new FrameLayout.LayoutParams(
+          LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+      applyBottomInsetPadding(mToolPanel.getView());
+    }
+    if (null != mSkbContainer) mSkbContainer.dismissPopups();
+
+    // The page replaces the keyboard in place, keeping the same footprint so
+    // the app above does not resize when the user switches between them.
+    int pageHeight = 0;
+    if (null != mInputView) {
+      pageHeight = mInputView.getHeight();
+      if (pageHeight <= 0) pageHeight = mInputView.getMeasuredHeight();
+    }
+    if (pageHeight <= 0) {
+      pageHeight = mEnvironment.getHeightForCandidates() + mEnvironment.getSkbHeight();
+    }
+
+    View toolView = mToolPanel.getView();
+    ViewGroup.LayoutParams lp = toolView.getLayoutParams();
+    if (lp instanceof FrameLayout.LayoutParams) {
+      lp.height = pageHeight;
+    } else {
+      lp = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, pageHeight);
+    }
+    toolView.setLayoutParams(lp);
+
     if (tab >= 0) {
       mToolPanel.show(tab);
     } else {
       mToolPanel.show();
     }
+    if (null != mInputView) mInputView.setVisibility(View.GONE);
+    mInputRoot.requestLayout();
   }
 
-  private void dismissToolPanel() {
-    if (null != mToolPanel) mToolPanel.dismiss();
+  /** Closes the tool page and restores the keyboard in the same footprint. */
+  public void dismissToolPanel() {
+    if (null != mToolPanel) mToolPanel.hide();
+    if (null != mInputView && View.VISIBLE != mInputView.getVisibility()) {
+      mInputView.setVisibility(View.VISIBLE);
+      if (null != mInputRoot) mInputRoot.requestLayout();
+      updateCandidatesVisibility();
+      if (null != mCandidatesContainer && ImeState.STATE_IDLE == mImeState
+          && mDecInfo.length() == 0) {
+        mCandidatesContainer.showQuickBar();
+      }
+    }
   }
 
   /** Commits text picked from the tool panel. */
@@ -1446,7 +1482,7 @@ public class PinyinIME extends InputMethodService {
     syncEnglishSentenceCase();
   }
 
-  /** Opens the dark phrase editor used by the 常用语 tab. */
+  /** Opens the phrase editor used by the 常用语 tab. */
   public void launchPhraseEditor(int index) {
     Intent intent = new Intent(this, PhraseEditActivity.class);
     intent.putExtra(PhraseEditActivity.EXTRA_INDEX, index);
@@ -1563,6 +1599,31 @@ public class PinyinIME extends InputMethodService {
     if (mHintBanner.getVisibility() != View.GONE) {
       mHintBanner.setVisibility(View.GONE);
     }
+  }
+
+  /**
+   * Apps targeting API 35+ draw edge-to-edge, including the IME window, so
+   * the navigation bar inset must be added below the keyboard and tool page.
+   */
+  private void applyBottomInsetPadding(final View view) {
+    if (null == view || Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return;
+    final int baseBottom = view.getPaddingBottom();
+    view.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+      @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+        int bottom;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          bottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+        } else {
+          bottom = insets.getSystemWindowInsetBottom();
+        }
+        int target = baseBottom + bottom;
+        if (v.getPaddingBottom() != target) {
+          v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), target);
+        }
+        return insets;
+      }
+    });
+    view.requestApplyInsets();
   }
 
   private int dp(int value) {

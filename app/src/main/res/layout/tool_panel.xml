@@ -1,21 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
     android:background="@drawable/tool_panel_bg">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/tool_back"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/tool_button_bg"
+            android:contentDescription="@string/tool_back_to_keyboard"
+            android:scaleType="centerInside"
+            android:src="@drawable/arrow_left"
+            android:clickable="true"
+            android:focusable="true" />
 
         <TextView
             android:id="@+id/tool_tab_clipboard"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginLeft="4dp"
+            android:layout_marginStart="4dp"
             android:gravity="center"
             android:paddingTop="9dp"
             android:paddingBottom="9dp"
@@ -70,7 +87,8 @@
     <ScrollView
         android:id="@+id/tool_scroll"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:scrollbars="vertical"
         android:fadeScrollbars="false">
 

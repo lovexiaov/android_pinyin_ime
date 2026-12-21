@@ -17,21 +17,15 @@
 package cn.lovexiaov.lite.ime.ui;
 
 import android.app.AlertDialog;
-import android.app.Dialog;
 import android.content.DialogInterface;
-import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
-import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -47,8 +41,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Unified tool panel shown above the keyboard. It hosts clipboard history,
- * user phrases and emoji/kaomoji in three tabs. All data stays on device.
+ * Unified tool page that takes over the keyboard area (instead of a modal
+ * popup). It hosts clipboard history, user phrases and emoji/kaomoji in three
+ * tabs. All data stays on device.
  */
 public class ToolPanel {
   public static final int TAB_CLIPBOARD = 0;
@@ -56,10 +51,11 @@ public class ToolPanel {
   public static final int TAB_EMOJI = 2;
 
   private final PinyinIME mIme;
-  private final Dialog mDialog;
+  private final View mRoot;
   private final ScrollView mScroll;
   private final LinearLayout mContent;
   private final TextView[] mTabs = new TextView[3];
+  private boolean mShowing;
 
   private final int mLabelColor;
   private final int mFootnoteColor;
@@ -75,35 +71,24 @@ public class ToolPanel {
     mAccentColor = ime.getResources().getColor(R.color.accent);
     mDestructiveColor = ime.getResources().getColor(R.color.destructive);
 
-    mDialog = new Dialog(ime, android.R.style.Theme_DeviceDefault_Light_Dialog);
-    mDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
     LayoutInflater inflater = LayoutInflater.from(ime);
-    View root = inflater.inflate(R.layout.tool_panel, null);
-    FrameLayout wrapper = new FrameLayout(ime);
-    int margin = dp(12);
-    wrapper.setPadding(margin, margin, margin, margin);
-    wrapper.addView(root, new FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-    mDialog.setContentView(wrapper);
-    mDialog.setCanceledOnTouchOutside(true);
+    mRoot = inflater.inflate(R.layout.tool_panel, null);
+    mRoot.setVisibility(View.GONE);
+    mRoot.setClickable(true);
 
-    Window window = mDialog.getWindow();
-    if (null != window) {
-      window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-      ime.attachImeDialog(window);
-      WindowManager.LayoutParams lp = window.getAttributes();
-      lp.width = WindowManager.LayoutParams.MATCH_PARENT;
-      lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-      lp.gravity = Gravity.CENTER;
-      window.setAttributes(lp);
-    }
+    mTabs[0] = (TextView) mRoot.findViewById(R.id.tool_tab_clipboard);
+    mTabs[1] = (TextView) mRoot.findViewById(R.id.tool_tab_phrases);
+    mTabs[2] = (TextView) mRoot.findViewById(R.id.tool_tab_emoji);
+    mScroll = (ScrollView) mRoot.findViewById(R.id.tool_scroll);
+    mContent = (LinearLayout) mRoot.findViewById(R.id.tool_content);
 
-    mTabs[0] = (TextView) root.findViewById(R.id.tool_tab_clipboard);
-    mTabs[1] = (TextView) root.findViewById(R.id.tool_tab_phrases);
-    mTabs[2] = (TextView) root.findViewById(R.id.tool_tab_emoji);
-    mScroll = (ScrollView) root.findViewById(R.id.tool_scroll);
-    mContent = (LinearLayout) root.findViewById(R.id.tool_content);
+    ImageView back = (ImageView) mRoot.findViewById(R.id.tool_back);
+    back.setColorFilter(mLabelColor);
+    back.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        mIme.dismissToolPanel();
+      }
+    });
 
     for (int i = 0; i < mTabs.length; i++) {
       final int tab = i;
@@ -113,21 +98,19 @@ public class ToolPanel {
         }
       });
     }
+  }
 
-    DisplayMetrics dm = ime.getResources().getDisplayMetrics();
-    int scrollHeight = Math.max(dp(200), (int) (dm.heightPixels * 0.40f));
-    scrollHeight = Math.min(scrollHeight, Math.max(dp(160), dm.heightPixels - dp(180)));
-    ViewGroup.LayoutParams slp = mScroll.getLayoutParams();
-    slp.height = scrollHeight;
-    mScroll.setLayoutParams(slp);
+  /** Returns the page view so the IME can embed it in its input view. */
+  public View getView() {
+    return mRoot;
   }
 
   public void show() {
-    if (mDialog.isShowing()) return;
     updateTabs();
     render();
     mScroll.scrollTo(0, 0);
-    mDialog.show();
+    mShowing = true;
+    mRoot.setVisibility(View.VISIBLE);
   }
 
   /** Opens the panel directly on the requested tab. */
@@ -138,12 +121,13 @@ public class ToolPanel {
     show();
   }
 
-  public void dismiss() {
-    if (mDialog.isShowing()) mDialog.dismiss();
+  public void hide() {
+    mShowing = false;
+    mRoot.setVisibility(View.GONE);
   }
 
   public boolean isShowing() {
-    return mDialog.isShowing();
+    return mShowing;
   }
 
   private void selectTab(int tab) {
@@ -262,7 +246,7 @@ public class ToolPanel {
         mIme.getString(R.string.tool_add),
         new View.OnClickListener() {
           @Override public void onClick(View v) {
-            dismiss();
+            mIme.dismissToolPanel();
             mIme.launchPhraseEditor(-1);
           }
         });
@@ -290,7 +274,7 @@ public class ToolPanel {
           mIme.getString(R.string.tool_edit), mAccentColor, 13);
       editButton.setOnClickListener(new View.OnClickListener() {
         @Override public void onClick(View v) {
-          dismiss();
+          mIme.dismissToolPanel();
           mIme.launchPhraseEditor(index);
         }
       });
@@ -381,7 +365,7 @@ public class ToolPanel {
 
   private void commitAndDismiss(String text) {
     mIme.commitToolText(text);
-    dismiss();
+    mIme.dismissToolPanel();
   }
 
   private void showConfirm(String title, String message, String positiveText,

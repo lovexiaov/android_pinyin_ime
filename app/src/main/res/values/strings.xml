@@ -97,6 +97,7 @@
 
     <!-- Tool panel -->
     <string name="tool_button">工具</string>
+    <string name="tool_back_to_keyboard">返回键盘</string>
     <string name="quick_settings">设置</string>
     <string name="tool_tab_clipboard">剪贴</string>
     <string name="tool_tab_phrases">常用语</string>
