@@ -59,7 +59,6 @@ import cn.lovexiaov.lite.ime.common.SoundManager;
 import cn.lovexiaov.lite.ime.setting.Settings;
 import cn.lovexiaov.lite.ime.setting.SettingsActivity;
 import cn.lovexiaov.lite.ime.skb.SoftKey;
-import cn.lovexiaov.lite.ime.ui.BalloonHint;
 import cn.lovexiaov.lite.ime.ui.CandidatesContainer;
 import cn.lovexiaov.lite.ime.ui.ComposingView;
 import cn.lovexiaov.lite.ime.ui.SkbContainer;
@@ -130,11 +129,6 @@ public class PinyinIME extends InputMethodService {
    * View to show candidates list.
    */
   private CandidatesContainer mCandidatesContainer;
-
-  /**
-   * Balloon used when user presses a candidate.
-   */
-  private BalloonHint mCandidatesBalloon;
 
   /**
    * Used to notify the input method when the user touch a candidate.
@@ -297,9 +291,6 @@ public class PinyinIME extends InputMethodService {
       mSkbContainer.cancelKeyGesture();
     }
     dismissToolPanel();
-    if (null != mCandidatesBalloon) {
-      mCandidatesBalloon.dismiss();
-    }
     super.onConfigurationChanged(newConfig);
     resetToIdleState(false);
   }
@@ -1035,12 +1026,8 @@ public class PinyinIME extends InputMethodService {
     mCandidatesContainer =
         (CandidatesContainer) inflater.inflate(R.layout.candidates_container, null);
 
-    // Create balloon hint for candidates view.
-    mCandidatesBalloon = new BalloonHint(this, mCandidatesContainer, MeasureSpec.UNSPECIFIED);
-    mCandidatesBalloon.setBalloonBackground(
-        getResources().getDrawable(R.drawable.candidate_balloon_bg));
-    mCandidatesContainer.initialize(mChoiceNotifier, mCandidatesBalloon,
-        mGestureDetectorCandidates);
+    // Candidates highlight inline when pressed; no floating balloon is used.
+    mCandidatesContainer.initialize(mChoiceNotifier, mGestureDetectorCandidates);
     mCandidatesContainer.setQuickActionListener(new CandidatesContainer.QuickActionListener() {
       @Override public void onQuickAction(int action) {
         switch (action) {

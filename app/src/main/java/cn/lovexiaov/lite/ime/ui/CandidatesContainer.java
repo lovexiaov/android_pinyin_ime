@@ -182,8 +182,7 @@ public class CandidatesContainer extends RelativeLayout
     super(context, attrs);
   }
 
-  public void initialize(CandidateViewListener cvListener, BalloonHint balloonHint,
-      GestureDetector gestureDetector) {
+  public void initialize(CandidateViewListener cvListener, GestureDetector gestureDetector) {
     mCvListener = cvListener;
 
     mLeftArrowBtn = (ImageButton) findViewById(R.id.arrow_left_btn);
@@ -213,7 +212,7 @@ public class CandidatesContainer extends RelativeLayout
 
     for (int i = 0; i < mFlipper.getChildCount(); i++) {
       CandidateView cv = (CandidateView) mFlipper.getChildAt(i);
-      cv.initialize(this, balloonHint, gestureDetector, mCvListener);
+      cv.initialize(this, gestureDetector, mCvListener);
     }
   }
 

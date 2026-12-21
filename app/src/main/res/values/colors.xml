@@ -39,7 +39,7 @@
     <color name="quick_bar_text">#ff4b5565</color>
 
     <!-- Candidate strip -->
-    <color name="candidate_color">#ff262e3d</color>
+    <color name="candidate_color">#ff4b5565</color>
     <color name="candidate_first_color">#ff0f172a</color>
     <color name="active_candidate_color">#ff1d4ed8</color>
     <color name="recommended_candidate_color">#ff2563eb</color>
