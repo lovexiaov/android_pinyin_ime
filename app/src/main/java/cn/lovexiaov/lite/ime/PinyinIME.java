@@ -1031,6 +1031,27 @@ public class PinyinIME extends InputMethodService {
         getResources().getDrawable(R.drawable.candidate_balloon_bg));
     mCandidatesContainer.initialize(mChoiceNotifier, mCandidatesBalloon,
         mGestureDetectorCandidates);
+    mCandidatesContainer.setQuickActionListener(new CandidatesContainer.QuickActionListener() {
+      @Override public void onQuickAction(int action) {
+        switch (action) {
+          case CandidatesContainer.QUICK_CLIPBOARD:
+            showToolPanel(ToolPanel.TAB_CLIPBOARD);
+            break;
+          case CandidatesContainer.QUICK_PHRASES:
+            showToolPanel(ToolPanel.TAB_PHRASES);
+            break;
+          case CandidatesContainer.QUICK_EMOJI:
+            showToolPanel(ToolPanel.TAB_EMOJI);
+            break;
+          case CandidatesContainer.QUICK_SETTINGS:
+            launchSettings();
+            break;
+          case CandidatesContainer.QUICK_TOOLS:
+            showToolPanel();
+            break;
+        }
+      }
+    });
 
     // The floating window
     if (null != mFloatingWindow && mFloatingWindow.isShowing()) {
@@ -1171,20 +1192,21 @@ public class PinyinIME extends InputMethodService {
   }
 
   /**
-   * The candidate strip only carries Pinyin candidates. In English, symbol
-   * and emoticon layouts it would be an empty row, so it is removed instead
-   * of being left as a blank stripe above the keyboard. The height change is
-   * limited to explicit mode switches, so it never makes the keyboard jump
-   * in the middle of typing.
+   * The top strip always has something useful to show: Pinyin candidates
+   * while composing, or quick shortcuts (clipboard / phrases / emoji /
+   * settings) when the candidate list is empty. Users who prefer maximum
+   * space can opt into hiding the strip while idle.
    */
   private void updateCandidatesVisibility() {
     if (null == mCandidatesContainer || null == mInputModeSwitcher) return;
-    boolean chinese = mInputModeSwitcher.isChineseText();
-    boolean collapseIdle = chinese && Settings.isAutoCollapseCandidates(this)
-        && ImeState.STATE_IDLE == mImeState && mDecInfo.length() == 0;
-    int target = chinese && !collapseIdle ? View.VISIBLE : View.GONE;
+    boolean idle = ImeState.STATE_IDLE == mImeState && mDecInfo.length() == 0;
+    boolean collapseIdle = Settings.isAutoCollapseCandidates(this) && idle;
+    int target = collapseIdle ? View.GONE : View.VISIBLE;
     if (mCandidatesContainer.getVisibility() != target) {
       mCandidatesContainer.setVisibility(target);
+    }
+    if (View.VISIBLE == target && idle) {
+      mCandidatesContainer.showQuickBar();
     }
   }
 
@@ -1217,6 +1239,7 @@ public class PinyinIME extends InputMethodService {
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     inputView.addView(mSkbContainer, new LinearLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+    mCandidatesContainer.showQuickBar();
     updateCandidatesVisibility();
 
     mInputRoot = new FrameLayout(this);
@@ -1395,10 +1418,18 @@ public class PinyinIME extends InputMethodService {
 
   /** Shows the unified tool panel attached to the IME window. */
   private void showToolPanel() {
+    showToolPanel(-1);
+  }
+
+  private void showToolPanel(int tab) {
     if (null == mSkbContainer) return;
     resetToIdleState(false);
     if (null == mToolPanel) mToolPanel = new ToolPanel(this);
-    mToolPanel.show();
+    if (tab >= 0) {
+      mToolPanel.show(tab);
+    } else {
+      mToolPanel.show();
+    }
   }
 
   private void dismissToolPanel() {

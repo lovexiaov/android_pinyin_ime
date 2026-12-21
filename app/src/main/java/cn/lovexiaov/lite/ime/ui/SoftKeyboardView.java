@@ -20,6 +20,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Paint.FontMetricsInt;
+import android.graphics.PorterDuff;
+import android.graphics.Typeface;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Vibrator;
@@ -143,6 +145,7 @@ public class SoftKeyboardView extends View {
 
     mPaint = new Paint();
     mPaint.setAntiAlias(true);
+    mPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     mFmi = mPaint.getFontMetricsInt();
   }
 
@@ -465,28 +468,33 @@ public class SoftKeyboardView extends View {
     Drawable keyIcon = softKey.getKeyIcon();
     if (null != keyIcon) {
       Drawable icon = keyIcon;
-      int marginLeft = (softKey.width() - icon.getIntrinsicWidth()) / 2;
-      int marginRight = softKey.width() - icon.getIntrinsicWidth() - marginLeft;
-      int marginTop = (softKey.height() - icon.getIntrinsicHeight()) / 2;
-      int marginBottom = softKey.height() - icon.getIntrinsicHeight() - marginTop;
+      // The bundled glyphs are white bitmaps; tint them with the key's label
+      // colour so they stay crisp on the light keys and on pressed states.
+      icon.setColorFilter(textColor, PorterDuff.Mode.SRC_IN);
+      int iconWidth = icon.getIntrinsicWidth();
+      int iconHeight = icon.getIntrinsicHeight();
+      int marginLeft = (softKey.width() - iconWidth) / 2;
+      int marginTop = (softKey.height() - iconHeight) / 2;
       icon.setBounds(softKey.mLeft + marginLeft, softKey.mTop + marginTop,
-          softKey.mRight - marginRight, softKey.mBottom - marginBottom);
+          softKey.mLeft + marginLeft + iconWidth, softKey.mTop + marginTop + iconHeight);
       icon.draw(canvas);
+      icon.clearColorFilter();
     } else if (null != keyLabel) {
       mPaint.setColor(textColor);
-      // Two-character labels (e.g. the clipboard key) can be wider than the
-      // key itself; shrink them just enough to fit.
+      // Two-character labels (e.g. 空格 / 删除) can be wider than the key
+      // itself; shrink them just enough to fit inside the padded cell.
       float available = softKey.width() - 2 * keyXMargin;
+      float originalSize = mPaint.getTextSize();
       float textWidth = mPaint.measureText(keyLabel);
       if (textWidth > available && textWidth > 0) {
-        mPaint.setTextSize(mPaint.getTextSize() * available / textWidth);
+        mPaint.setTextSize(originalSize * available / textWidth);
         textWidth = mPaint.measureText(keyLabel);
       }
+      FontMetricsInt fm = mPaint.getFontMetricsInt();
       float x = softKey.mLeft + (softKey.width() - textWidth) / 2.0f;
-      int fontHeight = mFmi.bottom - mFmi.top;
-      float marginY = (softKey.height() - fontHeight) / 2.0f;
-      float y = softKey.mTop + marginY - mFmi.top + mFmi.bottom / 1.5f;
-      canvas.drawText(keyLabel, x, y + 20, mPaint);
+      float baseline = softKey.mTop + (softKey.height() - (fm.ascent + fm.descent)) / 2.0f;
+      canvas.drawText(keyLabel, x, baseline, mPaint);
+      mPaint.setTextSize(originalSize);
     }
   }
 

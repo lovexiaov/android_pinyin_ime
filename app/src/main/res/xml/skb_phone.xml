@@ -69,7 +69,7 @@
     <key icon="@drawable/num0" code="7">
       <toggle_state state_id="@string/toggle_phone_sym" label="+"/>
     </key>
-    <key code="62"/>
+    <key code="62" label="空格"/>
     <key id="2"/>
   </row>
 </keyboard>

@@ -36,8 +36,7 @@
     <key label="—">
       <toggle_state state_id="@string/toggle_en_sym1" label="-"/>
     </key>
-    <key label="、" icon="@drawable/dun_icon"
-      icon_popup="@drawable/dun_popup_icon">
+    <key label="、">
       <toggle_state state_id="@string/toggle_en_sym1" label="/"/>
     </key>
     <keys splitter="|" labels="(|)"/>
@@ -69,18 +68,15 @@
     <key id="3"/>
   </row>
 
-  <row width="14.696%p" key_type="1">
-    <key code="-2" label="中 符" width="20%p" repeat="true">
+  <row key_type="1">
+    <key code="-3" key_type="3" label="\?123" width="15%p"/>
+    <key code="-2" label="中 符" width="16%p" repeat="true">
       <toggle_state state_id="@string/toggle_en_sym1" label="英 符" code="-2"/>
     </key>
-    <key code="-3" key_type="3" label="\?123"/>
-    <key code="62" key_type="5" width="30.608%p"/>
-    <key label="。" key_type="0" icon="@drawable/period_full_icon"
-      icon_popup="@drawable/period_full_popup_icon">
-      <toggle_state state_id="@string/toggle_en_sym1" label="."
-        icon="@drawable/period_icon" icon_popup="@drawable/period_popup_icon"/>
-      <toggle_state state_id="@string/toggle_en_upper" label="."
-        icon="@drawable/period_icon" icon_popup="@drawable/period_popup_icon"/>
+    <key code="62" label="空格" key_type="5" width="34%p"/>
+    <key label="。" width="15%p">
+      <toggle_state state_id="@string/toggle_en_sym1" label="."/>
+      <toggle_state state_id="@string/toggle_en_upper" label="."/>
     </key>
     <key id="1"/>
   </row>

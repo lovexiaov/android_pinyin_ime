@@ -14,7 +14,7 @@
      limitations under the License.
 -->
 <resources>
-    <dimen name="candidate_margin_left_right">3dip</dimen>
+    <dimen name="candidate_margin_left_right">5dip</dimen>
     <!--拼音串的高度-->
     <dimen name="composing_height">18dip</dimen>
 </resources>

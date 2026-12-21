@@ -51,9 +51,9 @@ import java.util.List;
  * user phrases and emoji/kaomoji in three tabs. All data stays on device.
  */
 public class ToolPanel {
-  private static final int TAB_CLIPBOARD = 0;
-  private static final int TAB_PHRASES = 1;
-  private static final int TAB_EMOJI = 2;
+  public static final int TAB_CLIPBOARD = 0;
+  public static final int TAB_PHRASES = 1;
+  public static final int TAB_EMOJI = 2;
 
   private final PinyinIME mIme;
   private final Dialog mDialog;
@@ -75,7 +75,7 @@ public class ToolPanel {
     mAccentColor = ime.getResources().getColor(R.color.accent);
     mDestructiveColor = ime.getResources().getColor(R.color.destructive);
 
-    mDialog = new Dialog(ime, android.R.style.Theme_DeviceDefault_Dialog);
+    mDialog = new Dialog(ime, android.R.style.Theme_DeviceDefault_Light_Dialog);
     mDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
     LayoutInflater inflater = LayoutInflater.from(ime);
@@ -128,6 +128,14 @@ public class ToolPanel {
     render();
     mScroll.scrollTo(0, 0);
     mDialog.show();
+  }
+
+  /** Opens the panel directly on the requested tab. */
+  public void show(int tab) {
+    if (tab >= TAB_CLIPBOARD && tab <= TAB_EMOJI) {
+      mTab = tab;
+    }
+    show();
   }
 
   public void dismiss() {
@@ -379,7 +387,7 @@ public class ToolPanel {
   private void showConfirm(String title, String message, String positiveText,
       final Runnable onConfirm) {
     AlertDialog.Builder builder = new AlertDialog.Builder(mIme,
-        android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
     builder.setTitle(title);
     builder.setMessage(message);
     builder.setPositiveButton(positiveText, new DialogInterface.OnClickListener() {

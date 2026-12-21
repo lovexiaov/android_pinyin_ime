@@ -113,6 +113,13 @@ public class ComposingView extends View {
     super(context, attrs);
 
     Resources r = context.getResources();
+    float density = r.getDisplayMetrics().density;
+    int padH = Math.max(1, Math.round(9 * density));
+    int padV = Math.max(1, Math.round(4 * density));
+    mPaddingLeft = padH;
+    mPaddingRight = padH;
+    mPaddingTop = padV;
+    mPaddingBottom = padV;
     mHlDrawable = r.getDrawable(R.drawable.composing_hl_bg);
     mCursor = r.getDrawable(R.drawable.composing_area_cursor);
 
@@ -276,5 +283,5 @@ public class ComposingView extends View {
     }
   }
   // TODO 目前这四个属性没有跟 xml 相关联
-  private int mPaddingLeft, mPaddingRight = 10, mPaddingTop, mPaddingBottom;
+  private int mPaddingLeft, mPaddingRight, mPaddingTop, mPaddingBottom;
 }

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark Holo fallback for Android 4.4-5.0. -->
-    <style name="SettingsTheme" parent="@android:style/Theme.Holo">
+    <!-- Light fallback for Android 4.4-5.0. -->
+    <style name="SettingsTheme" parent="@android:style/Theme.Holo.Light">
         <item name="android:windowBackground">@color/keyboard_background</item>
     </style>
-    <style name="EditorTheme" parent="@android:style/Theme.Holo.NoActionBar">
+    <style name="EditorTheme" parent="@android:style/Theme.Holo.Light.NoActionBar">
         <item name="android:windowBackground">@color/keyboard_background</item>
     </style>
 </resources>

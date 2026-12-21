@@ -20,5 +20,5 @@
   <dimen name="composing_height">18dip</dimen>
   <!-- Gap kept between neighbouring keys, as a fraction of the keyboard
        width/height (see SoftKeyboard.getKeyXMargin). -->
-  <dimen name="key_corner_radius">8dip</dimen>
+  <dimen name="key_corner_radius">9dip</dimen>
 </resources>

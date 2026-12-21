@@ -73,12 +73,11 @@
     <key id="3"/>
   </row>
 
-  <row width="14.696%p" key_type="1">
+  <row key_type="1">
+    <key code="-3" key_type="2" label="\?123" width="15%p"/>
     <key id="6"/>
-    <key code="-3" key_type="2" label="\?123"/>
-    <key code="62" key_type="5" width="30.608%p"/>
-    <key label="。" icon="@drawable/period_full_icon"
-      icon_popup="@drawable/period_full_popup_icon"/>
+    <key code="62" label="空格" key_type="5" width="34%p"/>
+    <key label="。" width="15%p"/>
     <key id="1"/>
   </row>
 </keyboard>

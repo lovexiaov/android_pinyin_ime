@@ -12,8 +12,8 @@
 
     <string name="setting_input_category">Input</string>
     <string name="setting_keyboard_height_title">Keyboard height</string>
-    <string name="setting_auto_collapse_title">Collapse strip when idle in Chinese</string>
-    <string name="setting_auto_collapse_summary">Hide the candidate strip while not typing to free a row</string>
+    <string name="setting_auto_collapse_title">Collapse strip when idle</string>
+    <string name="setting_auto_collapse_summary">Hide the candidate and shortcut strip while not typing to free a row</string>
 
     <string name="setting_fuzzy_title">Fuzzy Pinyin</string>
     <string name="setting_fuzzy_summary">Relax easily confused syllables, e.g. z/zh, an/ang</string>
@@ -38,6 +38,8 @@
     <string name="setting_clear_learning_message">Clear learned dictionary data? Word frequencies will start from defaults again.</string>
     <string name="setting_clear_ok">Clear</string>
 
+    <string name="tool_button">Tools</string>
+    <string name="quick_settings">Settings</string>
     <string name="tool_tab_clipboard">Clip</string>
     <string name="tool_tab_phrases">Phrases</string>
     <string name="tool_tab_emoji">Emoji</string>

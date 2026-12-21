@@ -14,33 +14,37 @@
      limitations under the License.
 -->
 <resources>
-    <!-- Keyboard surface -->
-    <color name="keyboard_background">#ff1b1b1f</color>
-    <color name="key_background">#ff2c2c31</color>
-    <color name="key_background_function">#ff232327</color>
-    <color name="key_background_pressed">#ff3d4d71</color>
-    <color name="key_background_accent">#ff2b3a57</color>
-    <color name="divider">#ff2e2e33</color>
-    <color name="accent">#ff4c8dff</color>
-    <color name="destructive">#ffff6b6b</color>
+    <!-- Light keyboard surface: white keys on a soft gray base, like the
+         default skins of WeChat and Baidu IMEs. -->
+    <color name="keyboard_background">#ffeeeff3</color>
+    <color name="key_background">#ffffffff</color>
+    <color name="key_background_function">#ffdde2ea</color>
+    <color name="key_background_pressed">#ffbfd3fa</color>
+    <color name="key_background_accent">#ffd7e5ff</color>
+    <color name="divider">#ffd8dde7</color>
+    <color name="accent">#ff2563eb</color>
+    <color name="accent_pressed">#ff1d4ed8</color>
+    <color name="on_accent">#ffffffff</color>
+    <color name="destructive">#ffdc2626</color>
 
     <!-- Tool panel and dialogs -->
-    <color name="panel_background">#ff232327</color>
-    <color name="panel_pressed">#ff34343b</color>
-    <color name="hint_background">#f02c2c31</color>
+    <color name="panel_background">#ffffffff</color>
+    <color name="panel_pressed">#fff1f3f7</color>
+    <color name="hint_background">#fff8fafc</color>
 
     <!-- Key labels -->
-    <color name="label_color">#ffe8e8ea</color>
-    <color name="label_color_hl0">#ffffffff</color>
-    <color name="balloon_color">#ffffffff</color>
+    <color name="label_color">#ff1e2430</color>
+    <color name="label_color_hl0">#ff0f172a</color>
+    <color name="balloon_color">#ff0f172a</color>
+    <color name="quick_bar_text">#ff4b5565</color>
 
     <!-- Candidate strip -->
-    <color name="candidate_color">#ffe8e8ea</color>
-    <color name="candidate_first_color">#ffffffff</color>
-    <color name="active_candidate_color">#ffffffff</color>
-    <color name="recommended_candidate_color">#ff4c8dff</color>
-    <color name="footnote_color">#ff8a8a90</color>
-    <color name="composing_color">#ff8a8a90</color>
-    <color name="composing_color_hl">#ffffffff</color>
-    <color name="composing_color_idle">#ff77777d</color>
+    <color name="candidate_color">#ff262e3d</color>
+    <color name="candidate_first_color">#ff0f172a</color>
+    <color name="active_candidate_color">#ff1d4ed8</color>
+    <color name="recommended_candidate_color">#ff2563eb</color>
+    <color name="footnote_color">#ff778196</color>
+    <color name="composing_color">#ff1e2430</color>
+    <color name="composing_color_hl">#ff0f172a</color>
+    <color name="composing_color_idle">#ff9aa4b5</color>
 </resources>

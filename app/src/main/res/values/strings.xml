@@ -52,8 +52,8 @@
     <string name="setting_keyboard_height_key">setting_keyboard_height</string>
     <string name="setting_keyboard_height_title">键盘高度</string>
     <string name="setting_auto_collapse_key">setting_auto_collapse_candidates</string>
-    <string name="setting_auto_collapse_title">中文空闲时自动收起候选条</string>
-    <string name="setting_auto_collapse_summary">不打字时隐藏候选条，给应用多留一行空间</string>
+    <string name="setting_auto_collapse_title">空闲时自动收起顶部栏</string>
+    <string name="setting_auto_collapse_summary">不打字时隐藏候选条与快捷栏，给应用多留一行空间</string>
 
     <string name="setting_fuzzy_title">模糊音</string>
     <string name="setting_fuzzy_summary">放宽容易混淆的拼音，例如 z/zh、an/ang</string>
@@ -96,6 +96,8 @@
     <string name="inputMethod">输入法</string>
 
     <!-- Tool panel -->
+    <string name="tool_button">工具</string>
+    <string name="quick_settings">设置</string>
     <string name="tool_tab_clipboard">剪贴</string>
     <string name="tool_tab_phrases">常用语</string>
     <string name="tool_tab_emoji">表情</string>

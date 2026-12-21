@@ -20,6 +20,83 @@
   android:layout_width="0dip"
   android:layout_height="0dip">
 
+  <!-- Shown instead of the candidate list whenever there is nothing to
+       compose, so the top strip is always useful instead of a blank band. -->
+  <LinearLayout android:id="@+id/quick_bar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingLeft="4dp"
+    android:paddingRight="4dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
+
+    <TextView android:id="@+id/quick_clipboard"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:singleLine="true"
+      android:ellipsize="end"
+      android:drawableLeft="@drawable/quick_clipboard"
+      android:drawablePadding="4dp"
+      android:text="@string/tool_tab_clipboard"
+      android:textColor="@color/quick_bar_text"
+      android:textSize="13sp"
+      android:background="@drawable/quick_bar_button_bg"
+      android:clickable="true"
+      android:focusable="true" />
+
+    <TextView android:id="@+id/quick_phrases"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:singleLine="true"
+      android:ellipsize="end"
+      android:drawableLeft="@drawable/quick_phrases"
+      android:drawablePadding="4dp"
+      android:text="@string/tool_tab_phrases"
+      android:textColor="@color/quick_bar_text"
+      android:textSize="13sp"
+      android:background="@drawable/quick_bar_button_bg"
+      android:clickable="true"
+      android:focusable="true" />
+
+    <TextView android:id="@+id/quick_emoji"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:singleLine="true"
+      android:ellipsize="end"
+      android:drawableLeft="@drawable/quick_emoji"
+      android:drawablePadding="4dp"
+      android:text="@string/tool_tab_emoji"
+      android:textColor="@color/quick_bar_text"
+      android:textSize="13sp"
+      android:background="@drawable/quick_bar_button_bg"
+      android:clickable="true"
+      android:focusable="true" />
+
+    <TextView android:id="@+id/quick_settings"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:singleLine="true"
+      android:ellipsize="end"
+      android:drawableLeft="@drawable/quick_settings"
+      android:drawablePadding="4dp"
+      android:text="@string/quick_settings"
+      android:textColor="@color/quick_bar_text"
+      android:textSize="13sp"
+      android:background="@drawable/quick_bar_button_bg"
+      android:clickable="true"
+      android:focusable="true" />
+  </LinearLayout>
+
   <ImageButton android:id="@+id/arrow_left_btn"
     android:background="@drawable/arrow_bg"
     android:src="@drawable/arrow_left"
@@ -29,6 +106,20 @@
     android:clickable="true"
     android:layout_alignParentLeft="true"/>
 
+  <TextView android:id="@+id/tool_btn"
+    android:layout_width="44dp"
+    android:layout_height="match_parent"
+    android:layout_alignParentRight="true"
+    android:gravity="center"
+    android:singleLine="true"
+    android:text="@string/tool_button"
+    android:textColor="@color/footnote_color"
+    android:textSize="12sp"
+    android:background="@drawable/arrow_bg"
+    android:clickable="true"
+    android:focusable="true"
+    android:visibility="gone" />
+
   <ImageButton android:id="@+id/arrow_right_btn"
     android:background="@drawable/arrow_bg"
     android:src="@drawable/arrow_right"
@@ -36,11 +127,12 @@
     android:layout_width="30dip"
     android:layout_height="match_parent"
     android:clickable="true"
-    android:layout_alignParentRight="true"/>
+    android:layout_toLeftOf="@id/tool_btn"/>
 
   <ViewFlipper android:id="@+id/candidate_flipper"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:visibility="gone"
     android:layout_toLeftOf="@id/arrow_right_btn"
     android:layout_toRightOf="@id/arrow_left_btn">
     <view class="cn.lovexiaov.lite.ime.ui.CandidateView"

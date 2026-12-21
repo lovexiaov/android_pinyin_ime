@@ -22,10 +22,14 @@ import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Paint.FontMetricsInt;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -245,9 +249,10 @@ public class CandidateView extends View {
 
     mActiveCellDrawable = r.getDrawable(R.drawable.candidate_hl_bg);
     mSeparatorDrawable = r.getDrawable(R.drawable.candidates_vertical_line);
-    // The separator is a light greyscale line; fade it so it only hints at the
-    // cell boundaries on the dark strip.
-    mSeparatorDrawable.setAlpha(0x24);
+    // The separator asset is a white line; tint it to the theme divider so it
+    // hints at cell boundaries without adding visual noise on the light strip.
+    mSeparatorDrawable.setColorFilter(new PorterDuffColorFilter(
+        r.getColor(R.color.divider), PorterDuff.Mode.SRC_IN));
     mCandidateMargin = r.getDimension(R.dimen.candidate_margin_left_right);
 
     mImeCandidateColor = r.getColor(R.color.candidate_color);
@@ -374,21 +379,33 @@ public class CandidateView extends View {
   private void onSizeChanged() {
     mContentWidth = getMeasuredWidth() - mPaddingLeft - mPaddingRight;
     mContentHeight = (int) ((getMeasuredHeight() - mPaddingTop - mPaddingBottom) * 0.95f);
-    /**
-     * How to decide the font size if the height for display is given?
-     * Now it is implemented in a stupid way.
-     */
-    int textSize = 1;
+    DisplayMetrics dm = getResources().getDisplayMetrics();
+    // Cap candidate text at a comfortable reading size instead of scaling it
+    // to nearly the full strip height (which made the row feel huge).
+    int textSize = (int) TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_SP, 19f, dm);
+    if (textSize < 8) textSize = 8;
     mCandidatesPaint.setTextSize(textSize);
     mFmiCandidates = mCandidatesPaint.getFontMetricsInt();
-    while (mFmiCandidates.bottom - mFmiCandidates.top < mContentHeight) {
-      textSize++;
+    while (textSize > 8 && (mFmiCandidates.bottom - mFmiCandidates.top) > mContentHeight) {
+      textSize--;
       mCandidatesPaint.setTextSize(textSize);
       mFmiCandidates = mCandidatesPaint.getFontMetricsInt();
     }
-
     mImeCandidateTextSize = textSize;
-    mRecommendedCandidateTextSize = textSize * 3 / 4;
+    mRecommendedCandidateTextSize = Math.max(8, (int) (textSize * 0.86f));
+
+    int footSize = (int) TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_SP, 11f, dm);
+    if (footSize < 6) footSize = 6;
+    mFootnotePaint.setTextSize(footSize);
+    mFmiFootnote = mFootnotePaint.getFontMetricsInt();
+    while (footSize > 6 && (mFmiFootnote.bottom - mFmiFootnote.top) > mContentHeight / 2) {
+      footSize--;
+      mFootnotePaint.setTextSize(footSize);
+      mFmiFootnote = mFootnotePaint.getFontMetricsInt();
+    }
+
     if (null == mDecInfo) {
       mCandidateTextSize = mImeCandidateTextSize;
       mCandidatesPaint.setTextSize(mCandidateTextSize);
@@ -398,18 +415,6 @@ public class CandidateView extends View {
       // Reset the decoding information to update members for painting.
       setDecodingInfo(mDecInfo);
     }
-
-    textSize = 1;
-    mFootnotePaint.setTextSize(textSize);
-    mFmiFootnote = mFootnotePaint.getFontMetricsInt();
-    while (mFmiFootnote.bottom - mFmiFootnote.top < mContentHeight / 2) {
-      textSize++;
-      mFootnotePaint.setTextSize(textSize);
-      mFmiFootnote = mFootnotePaint.getFontMetricsInt();
-    }
-    textSize--;
-    mFootnotePaint.setTextSize(textSize);
-    mFmiFootnote = mFootnotePaint.getFontMetricsInt();
 
     // When the size is changed, the first page will be displayed.
     //mPageNo = 0; //TODO this line will cause failure to navigate forward or back.
@@ -528,8 +533,9 @@ public class CandidateView extends View {
       float itemTotalWidth = candidateWidth + 2 * candMargin;
 
       if (mActiveCandInPage == i && mEnableActiveHighlight) {
-        mActiveCellRect.set(xPos, mPaddingTop + 1, xPos + itemTotalWidth,
-            getHeight() - mPaddingBottom - 1);
+        int vInset = Math.max(2, getHeight() / 8);
+        mActiveCellRect.set(xPos, vInset, xPos + itemTotalWidth,
+            getHeight() - vInset);
         mActiveCellDrawable.setBounds((int) mActiveCellRect.left, (int) mActiveCellRect.top,
             (int) mActiveCellRect.right, (int) mActiveCellRect.bottom);
         mActiveCellDrawable.draw(canvas);

@@ -34,7 +34,7 @@ public class Environment {
    * The key height for portrait mode. It is relative to the screen height.
    */
   //private static final float KEY_HEIGHT_RATIO_PORTRAIT = 0.105f;
-  private static final float KEY_HEIGHT_RATIO_PORTRAIT = 0.085f;
+  private static final float KEY_HEIGHT_RATIO_PORTRAIT = 0.087f;
 
   /**
    * The key height for landscape mode. It is relative to the screen height.
@@ -69,13 +69,13 @@ public class Environment {
    * The text size for normal keys. It is relative to the smaller one of
    * screen width and height.
    */
-  private static final float NORMAL_KEY_TEXT_SIZE_RATIO = 0.075f;
+  private static final float NORMAL_KEY_TEXT_SIZE_RATIO = 0.060f;
 
   /**
    * The text size for function keys. It is relative to the smaller one of
    * screen width and height.
    */
-  private static final float FUNCTION_KEY_TEXT_SIZE_RATIO = 0.055f;
+  private static final float FUNCTION_KEY_TEXT_SIZE_RATIO = 0.044f;
 
   /**
    * The text size balloons of normal keys. It is relative to the smaller one

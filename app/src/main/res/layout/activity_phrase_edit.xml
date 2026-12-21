@@ -78,7 +78,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="@string/phrase_editor_save"
-                android:textColor="@color/label_color_hl0"
+                android:textColor="@color/on_accent"
                 android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>

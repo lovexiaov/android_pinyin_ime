@@ -53,10 +53,21 @@ interface ArrowUpdater {
  */
 public class CandidatesContainer extends RelativeLayout
     implements OnTouchListener, AnimationListener, ArrowUpdater {
+  /** Quick-action strip actions reported to the IME. */
+  public static final int QUICK_CLIPBOARD = 0;
+  public static final int QUICK_PHRASES = 1;
+  public static final int QUICK_EMOJI = 2;
+  public static final int QUICK_SETTINGS = 3;
+  public static final int QUICK_TOOLS = 4;
+
+  public interface QuickActionListener {
+    void onQuickAction(int action);
+  }
+
   /**
-   * Tint applied to the dark arrow assets so they read on the dark strip.
+   * Tint applied to the dark arrow assets so they read on the light strip.
    */
-  private static final int ARROW_COLOR = 0xff9a9aa2;
+  private static final int ARROW_COLOR = 0xff778196;
 
   /**
    * Animation time to show a new candidate view and dismiss the old one.
@@ -68,6 +79,10 @@ public class CandidatesContainer extends RelativeLayout
    * between them.
    */
   private CandidateViewListener mCvListener;
+  private QuickActionListener mQuickActionListener;
+
+  private View mQuickBar;
+  private View mToolButton;
 
   /**
    * The left arrow button used to show previous page.
@@ -176,12 +191,19 @@ public class CandidatesContainer extends RelativeLayout
     mLeftArrowBtn.setOnTouchListener(this);
     mRightArrowBtn.setOnTouchListener(this);
 
-    // The arrow assets are dark glyphs on transparency. Recolour them so they
-    // stay visible on the dark candidate strip.
+    // Recolour the arrow glyphs so they stay readable on the light strip.
     mLeftArrowBtn.setColorFilter(new PorterDuffColorFilter(
         ARROW_COLOR, PorterDuff.Mode.SRC_IN));
     mRightArrowBtn.setColorFilter(new PorterDuffColorFilter(
         ARROW_COLOR, PorterDuff.Mode.SRC_IN));
+
+    mQuickBar = findViewById(R.id.quick_bar);
+    mToolButton = findViewById(R.id.tool_btn);
+    bindQuickAction(R.id.quick_clipboard, QUICK_CLIPBOARD);
+    bindQuickAction(R.id.quick_phrases, QUICK_PHRASES);
+    bindQuickAction(R.id.quick_emoji, QUICK_EMOJI);
+    bindQuickAction(R.id.quick_settings, QUICK_SETTINGS);
+    bindQuickAction(R.id.tool_btn, QUICK_TOOLS);
 
     mFlipper = (ViewFlipper) findViewById(R.id.candidate_flipper);
     mFlipper.setMeasureAllChildren(true);
@@ -195,18 +217,55 @@ public class CandidatesContainer extends RelativeLayout
     }
   }
 
+  public void setQuickActionListener(QuickActionListener listener) {
+    mQuickActionListener = listener;
+  }
+
+  private void bindQuickAction(int viewId, final int action) {
+    View view = findViewById(viewId);
+    if (null == view) return;
+    view.setOnClickListener(new OnClickListener() {
+      @Override public void onClick(View v) {
+        if (null != mQuickActionListener) {
+          mQuickActionListener.onQuickAction(action);
+        }
+      }
+    });
+  }
+
+  /** Shows the quick-action strip in place of an empty candidate row. */
+  public void showQuickBar() {
+    if (null != mFlipper) {
+      stopAnimation();
+      mFlipper.setVisibility(View.GONE);
+    }
+    if (null != mLeftArrowBtn) mLeftArrowBtn.setVisibility(View.INVISIBLE);
+    if (null != mRightArrowBtn) mRightArrowBtn.setVisibility(View.INVISIBLE);
+    if (null != mToolButton) mToolButton.setVisibility(View.GONE);
+    if (null != mQuickBar) mQuickBar.setVisibility(View.VISIBLE);
+  }
+
+  private void showCandidateRow() {
+    if (null != mQuickBar) mQuickBar.setVisibility(View.GONE);
+    if (null != mFlipper) mFlipper.setVisibility(View.VISIBLE);
+    if (null != mToolButton) mToolButton.setVisibility(View.VISIBLE);
+  }
+
   public void showCandidates(DecodingInfo decInfo, boolean enableActiveHighlight) {
     if (null == decInfo) return;
     mDecInfo = decInfo;
     mCurrentPage = 0;
 
     if (decInfo.isCandidatesListEmpty()) {
-      showArrow(mLeftArrowBtn, false);
-      showArrow(mRightArrowBtn, false);
-    } else {
-      showArrow(mLeftArrowBtn, true);
-      showArrow(mRightArrowBtn, true);
+      // No Pinyin to compose: keep the strip useful with shortcuts instead
+      // of leaving a blank band above the keyboard.
+      showQuickBar();
+      return;
     }
+
+    showCandidateRow();
+    showArrow(mLeftArrowBtn, true);
+    showArrow(mRightArrowBtn, true);
 
     for (int i = 0; i < mFlipper.getChildCount(); i++) {
       CandidateView cv = (CandidateView) mFlipper.getChildAt(i);

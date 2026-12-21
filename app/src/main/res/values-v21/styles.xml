@@ -1,19 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark Material theme used on Android 5.0+. -->
-    <style name="SettingsTheme" parent="@android:style/Theme.Material">
+    <!-- Light Material theme used on Android 5.0+. -->
+    <style name="SettingsTheme" parent="@android:style/Theme.Material.Light">
         <item name="android:windowBackground">@color/keyboard_background</item>
         <item name="android:colorPrimary">@color/keyboard_background</item>
-        <item name="android:colorPrimaryDark">@color/keyboard_background</item>
+        <item name="android:colorPrimaryDark">@color/label_color</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorControlActivated">@color/accent</item>
+        <item name="android:colorControlNormal">@color/footnote_color</item>
         <item name="android:textColorPrimary">@color/label_color</item>
         <item name="android:textColorSecondary">@color/footnote_color</item>
     </style>
-    <style name="EditorTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="EditorTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/keyboard_background</item>
         <item name="android:colorPrimary">@color/keyboard_background</item>
-        <item name="android:colorPrimaryDark">@color/keyboard_background</item>
+        <item name="android:colorPrimaryDark">@color/label_color</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorControlActivated">@color/accent</item>
         <item name="android:textColorPrimary">@color/label_color</item>
