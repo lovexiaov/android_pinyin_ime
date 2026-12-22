@@ -33,6 +33,37 @@ public class Settings {
   public static final String KEY_KEYBOARD_HEIGHT = "setting_keyboard_height";
   /** Preference key for collapsing the candidate strip while idle. */
   public static final String KEY_AUTO_COLLAPSE = "setting_auto_collapse_candidates";
+  /** Preference key for sentence-start auto-capitalization in English. */
+  public static final String KEY_AUTO_CAP = "setting_auto_cap";
+  /** Preference key for the double-space period shortcut. */
+  public static final String KEY_DOUBLE_SPACE = "setting_double_space_period";
+  /** Preference key for one-handed keyboard alignment. */
+  public static final String KEY_ONE_HANDED = "setting_one_handed";
+
+  public static final int ONE_HANDED_OFF = 0;
+  public static final int ONE_HANDED_LEFT = 1;
+  public static final int ONE_HANDED_RIGHT = 2;
+
+  public static boolean isAutoCapitalizeEnabled(Context context) {
+    if (null == context) return true;
+    return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+        .getBoolean(KEY_AUTO_CAP, true);
+  }
+
+  public static boolean isDoubleSpacePeriodEnabled(Context context) {
+    if (null == context) return true;
+    return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+        .getBoolean(KEY_DOUBLE_SPACE, true);
+  }
+
+  public static int getOneHandedMode(Context context) {
+    if (null == context) return ONE_HANDED_OFF;
+    String value = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+        .getString(KEY_ONE_HANDED, "off");
+    if ("left".equals(value)) return ONE_HANDED_LEFT;
+    if ("right".equals(value)) return ONE_HANDED_RIGHT;
+    return ONE_HANDED_OFF;
+  }
 
   public static boolean isAutoCollapseCandidates(Context context) {
     if (null == context) return false;

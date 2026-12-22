@@ -48,6 +48,15 @@
     <string name="setting_sound_key_title">按键声音</string>
     <string name="setting_vibrate_title">按键震动</string>
     <string name="setting_prediction_title">联想输入</string>
+    <string name="setting_auto_cap_key">setting_auto_cap</string>
+    <string name="setting_auto_cap_title">句首自动大写</string>
+    <string name="setting_auto_cap_summary">英文输入时自动把句首字母大写</string>
+    <string name="setting_double_space_key">setting_double_space_period</string>
+    <string name="setting_double_space_title">双击空格输入句号</string>
+    <string name="setting_double_space_summary">英文输入时连按两次空格插入“.”和空格</string>
+    <string name="setting_one_handed_key">setting_one_handed</string>
+    <string name="setting_one_handed_title">单手模式</string>
+    <string name="setting_one_handed_summary">缩窄键盘并靠向一侧，方便单手输入</string>
 
     <string name="setting_input_category">输入</string>
     <string name="setting_keyboard_height_key">setting_keyboard_height</string>
@@ -103,6 +112,7 @@
     <string name="tool_tab_clipboard">剪贴</string>
     <string name="tool_tab_phrases">常用语</string>
     <string name="tool_tab_emoji">表情</string>
+    <string name="tool_tab_edit">编辑</string>
     <string name="tool_clipboard_empty">剪贴板为空\n复制文字后会出现在这里</string>
     <string name="tool_count">共 %1$d 条</string>
     <string name="tool_clear">清空</string>
@@ -124,6 +134,30 @@
     <string name="tool_emoji_recent">最近使用</string>
     <string name="tool_emoji_emoji">表情</string>
     <string name="tool_emoji_kaomoji">颜文字</string>
+    <string name="tool_emoji_recent_empty">还没有最近使用的表情\n点选表情后会出现在这里</string>
+    <string name="tool_emoji_cat_people">人物</string>
+    <string name="tool_emoji_cat_animals">动物</string>
+    <string name="tool_emoji_cat_food">食物</string>
+    <string name="tool_emoji_cat_activity">活动</string>
+    <string name="tool_emoji_cat_travel">旅行</string>
+    <string name="tool_emoji_cat_objects">物品</string>
+    <string name="tool_emoji_cat_symbols">符号</string>
+    <string name="tool_emoji_cat_flags">旗帜</string>
+
+    <!-- Text editing tab -->
+    <string name="tool_edit_hint">对当前输入框进行操作</string>
+    <string name="tool_edit_select_all">全选</string>
+    <string name="tool_edit_copy">复制</string>
+    <string name="tool_edit_cut">剪切</string>
+    <string name="tool_edit_paste">粘贴</string>
+    <string name="tool_edit_cursor_left">光标左移</string>
+    <string name="tool_edit_cursor_right">光标右移</string>
+    <string name="tool_edit_delete_word">删除前一词</string>
+    <string name="tool_edit_no_selection">请先选中文字</string>
+    <string name="tool_edit_nothing_to_paste">剪贴板为空</string>
+    <string name="tool_edit_nothing_to_delete">没有可删除的内容</string>
+    <string name="tool_edit_done">已完成</string>
+    <string name="hint_delete_word">已删除前一词</string>
 
     <!-- Phrase editor activity -->
     <string name="phrase_editor_title_new">新建常用语</string>

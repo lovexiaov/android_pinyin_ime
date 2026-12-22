@@ -6,6 +6,12 @@
     <string name="setting_sound_key_title">Key sound</string>
     <string name="setting_vibrate_title">Key vibration</string>
     <string name="setting_prediction_title">Associative input</string>
+    <string name="setting_auto_cap_title">Auto-capitalize sentences</string>
+    <string name="setting_auto_cap_summary">Capitalize the first letter of each sentence in English</string>
+    <string name="setting_double_space_title">Double-space period</string>
+    <string name="setting_double_space_summary">Insert a period and space after two quick spaces in English</string>
+    <string name="setting_one_handed_title">One-handed mode</string>
+    <string name="setting_one_handed_summary">Narrow the keyboard and move it to one side</string>
     <string name="setting_enabled">Enabled</string>
     <string name="setting_disabled">Disabled</string>
     <string name="inputMethod">IME</string>
@@ -44,6 +50,7 @@
     <string name="tool_tab_clipboard">Clip</string>
     <string name="tool_tab_phrases">Phrases</string>
     <string name="tool_tab_emoji">Emoji</string>
+    <string name="tool_tab_edit">Edit</string>
     <string name="tool_clipboard_empty">Clipboard is empty\nCopied text will appear here</string>
     <string name="tool_count">%1$d items</string>
     <string name="tool_clear">Clear</string>
@@ -65,6 +72,29 @@
     <string name="tool_emoji_recent">Recent</string>
     <string name="tool_emoji_emoji">Emoji</string>
     <string name="tool_emoji_kaomoji">Kaomoji</string>
+    <string name="tool_emoji_recent_empty">No recent emoji yet\nPicked emoji will appear here</string>
+    <string name="tool_emoji_cat_people">People</string>
+    <string name="tool_emoji_cat_animals">Animals</string>
+    <string name="tool_emoji_cat_food">Food</string>
+    <string name="tool_emoji_cat_activity">Activity</string>
+    <string name="tool_emoji_cat_travel">Travel</string>
+    <string name="tool_emoji_cat_objects">Objects</string>
+    <string name="tool_emoji_cat_symbols">Symbols</string>
+    <string name="tool_emoji_cat_flags">Flags</string>
+
+    <string name="tool_edit_hint">Actions for the current text field</string>
+    <string name="tool_edit_select_all">Select all</string>
+    <string name="tool_edit_copy">Copy</string>
+    <string name="tool_edit_cut">Cut</string>
+    <string name="tool_edit_paste">Paste</string>
+    <string name="tool_edit_cursor_left">Cursor left</string>
+    <string name="tool_edit_cursor_right">Cursor right</string>
+    <string name="tool_edit_delete_word">Delete word</string>
+    <string name="tool_edit_no_selection">Select text first</string>
+    <string name="tool_edit_nothing_to_paste">Clipboard is empty</string>
+    <string name="tool_edit_nothing_to_delete">Nothing to delete</string>
+    <string name="tool_edit_done">Done</string>
+    <string name="hint_delete_word">Previous word deleted</string>
 
     <string name="phrase_editor_title_new">New phrase</string>
     <string name="phrase_editor_title_edit">Edit phrase</string>

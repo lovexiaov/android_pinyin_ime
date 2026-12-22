@@ -38,12 +38,35 @@
         android:summaryOn="@string/setting_enabled"
         android:summaryOff="@string/setting_disabled"/>
 
+      <CheckBoxPreference
+        android:key="@string/setting_auto_cap_key"
+        android:title="@string/setting_auto_cap_title"
+        android:summary="@string/setting_auto_cap_summary"
+        android:defaultValue="true"
+        android:persistent="true"/>
+
+      <CheckBoxPreference
+        android:key="@string/setting_double_space_key"
+        android:title="@string/setting_double_space_title"
+        android:summary="@string/setting_double_space_summary"
+        android:defaultValue="true"
+        android:persistent="true"/>
+
       <ListPreference
         android:key="@string/setting_keyboard_height_key"
         android:title="@string/setting_keyboard_height_title"
         android:entries="@array/keyboard_height_entries"
         android:entryValues="@array/keyboard_height_values"
         android:defaultValue="1.0"
+        android:persistent="true"/>
+
+      <ListPreference
+        android:key="@string/setting_one_handed_key"
+        android:title="@string/setting_one_handed_title"
+        android:summary="@string/setting_one_handed_summary"
+        android:entries="@array/one_handed_entries"
+        android:entryValues="@array/one_handed_values"
+        android:defaultValue="off"
         android:persistent="true"/>
 
       <CheckBoxPreference

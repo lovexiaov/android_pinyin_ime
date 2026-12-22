@@ -25,6 +25,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -49,12 +50,44 @@ public class ToolPanel {
   public static final int TAB_CLIPBOARD = 0;
   public static final int TAB_PHRASES = 1;
   public static final int TAB_EMOJI = 2;
+  public static final int TAB_EDIT = 3;
+
+  private static final int EMOJI_CAT_RECENT = 0;
+  private static final int EMOJI_CAT_KAOMOJI = 10;
+  private static final int[] EMOJI_CATEGORY_ARRAYS = {
+      R.array.emoji_list,
+      R.array.emoji_people,
+      R.array.emoji_animals,
+      R.array.emoji_food,
+      R.array.emoji_activity,
+      R.array.emoji_travel,
+      R.array.emoji_objects,
+      R.array.emoji_symbols,
+      R.array.emoji_flags,
+  };
+  private static final int[] EMOJI_CATEGORY_LABELS = {
+      R.string.tool_emoji_recent,
+      R.string.tool_emoji_emoji,
+      R.string.tool_emoji_cat_people,
+      R.string.tool_emoji_cat_animals,
+      R.string.tool_emoji_cat_food,
+      R.string.tool_emoji_cat_activity,
+      R.string.tool_emoji_cat_travel,
+      R.string.tool_emoji_cat_objects,
+      R.string.tool_emoji_cat_symbols,
+      R.string.tool_emoji_cat_flags,
+      R.string.tool_emoji_kaomoji,
+  };
 
   private final PinyinIME mIme;
   private final View mRoot;
   private final ScrollView mScroll;
   private final LinearLayout mContent;
-  private final TextView[] mTabs = new TextView[3];
+  private final TextView[] mTabs = new TextView[4];
+  private final HorizontalScrollView mEmojiCategoryScroll;
+  private final LinearLayout mEmojiCategoryBar;
+  private final List<TextView> mEmojiCategoryChips = new ArrayList<TextView>();
+  private int mEmojiCategory = EMOJI_CAT_RECENT;
   private boolean mShowing;
 
   private final int mLabelColor;
@@ -79,8 +112,14 @@ public class ToolPanel {
     mTabs[0] = (TextView) mRoot.findViewById(R.id.tool_tab_clipboard);
     mTabs[1] = (TextView) mRoot.findViewById(R.id.tool_tab_phrases);
     mTabs[2] = (TextView) mRoot.findViewById(R.id.tool_tab_emoji);
+    mTabs[3] = (TextView) mRoot.findViewById(R.id.tool_tab_edit);
     mScroll = (ScrollView) mRoot.findViewById(R.id.tool_scroll);
     mContent = (LinearLayout) mRoot.findViewById(R.id.tool_content);
+    mEmojiCategoryScroll =
+        (HorizontalScrollView) mRoot.findViewById(R.id.tool_emoji_category_scroll);
+    mEmojiCategoryBar =
+        (LinearLayout) mRoot.findViewById(R.id.tool_emoji_categories);
+    buildEmojiCategoryChips();
 
     ImageView back = (ImageView) mRoot.findViewById(R.id.tool_back);
     back.setColorFilter(mLabelColor);
@@ -115,7 +154,7 @@ public class ToolPanel {
 
   /** Opens the panel directly on the requested tab. */
   public void show(int tab) {
-    if (tab >= TAB_CLIPBOARD && tab <= TAB_EMOJI) {
+    if (tab >= TAB_CLIPBOARD && tab <= TAB_EDIT) {
       mTab = tab;
     }
     show();
@@ -149,12 +188,16 @@ public class ToolPanel {
 
   private void render() {
     mContent.removeAllViews();
+    mEmojiCategoryScroll.setVisibility(TAB_EMOJI == mTab ? View.VISIBLE : View.GONE);
     if (TAB_CLIPBOARD == mTab) {
       buildClipboardTab();
     } else if (TAB_PHRASES == mTab) {
       buildPhrasesTab();
-    } else {
+    } else if (TAB_EMOJI == mTab) {
+      updateEmojiCategoryChips();
       buildEmojiTab();
+    } else {
+      buildEditTab();
     }
   }
 
@@ -303,21 +346,160 @@ public class ToolPanel {
 
   // -------------------------------------------------------------------- emoji
 
-  private void buildEmojiTab() {
-    EmojiHistory history = EmojiHistory.getInstance(mIme);
-    List<String> recent = history.getRecent();
-    if (!recent.isEmpty()) {
-      addSectionLabel(mIme.getString(R.string.tool_emoji_recent));
-      addGrid(recent, 7, 24f, true);
+  private void buildEmojiCategoryChips() {
+    mEmojiCategoryBar.removeAllViews();
+    mEmojiCategoryChips.clear();
+    for (int i = 0; i < EMOJI_CATEGORY_LABELS.length; i++) {
+      final int category = i;
+      TextView chip = new TextView(mIme);
+      chip.setText(EMOJI_CATEGORY_LABELS[i]);
+      chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+      chip.setGravity(Gravity.CENTER);
+      chip.setSingleLine(true);
+      chip.setPadding(dp(12), 0, dp(12), 0);
+      chip.setMinHeight(dp(34));
+      chip.setBackgroundResource(R.drawable.tool_tab_bg);
+      chip.setClickable(true);
+      chip.setFocusable(true);
+      chip.setOnClickListener(new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          if (mEmojiCategory == category) return;
+          mEmojiCategory = category;
+          updateEmojiCategoryChips();
+          render();
+          mScroll.scrollTo(0, 0);
+        }
+      });
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+      if (i > 0) lp.leftMargin = dp(6);
+      mEmojiCategoryBar.addView(chip, lp);
+      mEmojiCategoryChips.add(chip);
     }
+    updateEmojiCategoryChips();
+  }
 
-    addSectionLabel(mIme.getString(R.string.tool_emoji_emoji));
-    String[] emojiArray = mIme.getResources().getStringArray(R.array.emoji_list);
+  private void updateEmojiCategoryChips() {
+    for (int i = 0; i < mEmojiCategoryChips.size(); i++) {
+      boolean selected = i == mEmojiCategory;
+      TextView chip = mEmojiCategoryChips.get(i);
+      chip.setSelected(selected);
+      chip.setTextColor(selected ? mAccentColor : mFootnoteColor);
+      chip.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+    }
+  }
+
+  private void buildEmojiTab() {
+    if (EMOJI_CAT_RECENT == mEmojiCategory) {
+      List<String> recent = EmojiHistory.getInstance(mIme).getRecent();
+      addSectionLabel(mIme.getString(R.string.tool_emoji_recent));
+      if (recent.isEmpty()) {
+        addEmptyState(mIme.getString(R.string.tool_emoji_recent_empty));
+      } else {
+        addGrid(recent, 7, 24f, true);
+      }
+      return;
+    }
+    if (EMOJI_CAT_KAOMOJI == mEmojiCategory) {
+      addSectionLabel(mIme.getString(R.string.tool_emoji_kaomoji));
+      String[] kaomojiArray = mIme.getResources().getStringArray(R.array.kaomoji_list);
+      addGrid(new ArrayList<String>(Arrays.asList(kaomojiArray)), 4, 15f, false);
+      return;
+    }
+    int arrayIndex = mEmojiCategory - 1;
+    if (arrayIndex < 0 || arrayIndex >= EMOJI_CATEGORY_ARRAYS.length) return;
+    addSectionLabel(mIme.getString(EMOJI_CATEGORY_LABELS[mEmojiCategory]));
+    String[] emojiArray =
+        mIme.getResources().getStringArray(EMOJI_CATEGORY_ARRAYS[arrayIndex]);
     addGrid(new ArrayList<String>(Arrays.asList(emojiArray)), 7, 24f, true);
+  }
 
-    addSectionLabel(mIme.getString(R.string.tool_emoji_kaomoji));
-    String[] kaomojiArray = mIme.getResources().getStringArray(R.array.kaomoji_list);
-    addGrid(new ArrayList<String>(Arrays.asList(kaomojiArray)), 4, 15f, false);
+  // --------------------------------------------------------------------- edit
+
+  private void buildEditTab() {
+    addSectionLabel(mIme.getString(R.string.tool_edit_hint));
+
+    addEditRow(
+        actionCell(R.string.tool_edit_select_all, new Runnable() {
+          @Override public void run() {
+            mIme.selectAllText();
+          }
+        }),
+        actionCell(R.string.tool_edit_copy, new Runnable() {
+          @Override public void run() {
+            mIme.copySelectedText();
+          }
+        }),
+        actionCell(R.string.tool_edit_cut, new Runnable() {
+          @Override public void run() {
+            mIme.cutSelectedText();
+          }
+        }));
+    addEditRow(
+        actionCell(R.string.tool_edit_paste, new Runnable() {
+          @Override public void run() {
+            mIme.pasteClipboard();
+          }
+        }),
+        actionCell(R.string.tool_edit_cursor_left, new Runnable() {
+          @Override public void run() {
+            mIme.moveCursorBy(-1);
+          }
+        }),
+        actionCell(R.string.tool_edit_cursor_right, new Runnable() {
+          @Override public void run() {
+            mIme.moveCursorBy(1);
+          }
+        }));
+    addEditRow(
+        actionCell(R.string.tool_edit_delete_word, new Runnable() {
+          @Override public void run() {
+            mIme.deletePreviousWord();
+          }
+        }));
+  }
+
+  private TextView actionCell(int labelRes, final Runnable action) {
+    TextView cell = new TextView(mIme);
+    cell.setText(labelRes);
+    cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+    cell.setTextColor(mLabelColor);
+    cell.setGravity(Gravity.CENTER);
+    cell.setSingleLine(true);
+    cell.setMinHeight(dp(42));
+    cell.setPadding(dp(4), 0, dp(4), 0);
+    cell.setBackgroundResource(R.drawable.tool_button_bg);
+    cell.setClickable(true);
+    cell.setFocusable(true);
+    cell.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        action.run();
+      }
+    });
+    return cell;
+  }
+
+  private void addEditRow(TextView... cells) {
+    LinearLayout row = new LinearLayout(mIme);
+    row.setOrientation(LinearLayout.HORIZONTAL);
+    row.setLayoutParams(new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    row.setPadding(0, dp(5), 0, 0);
+    for (int i = 0; i < 3; i++) {
+      if (i > 0) {
+        View spacer = new View(mIme);
+        row.addView(spacer, new LinearLayout.LayoutParams(dp(6), 1));
+      }
+      if (i < cells.length && null != cells[i]) {
+        row.addView(cells[i], new LinearLayout.LayoutParams(
+            0, dp(42), 1f));
+      } else {
+        View empty = new View(mIme);
+        row.addView(empty, new LinearLayout.LayoutParams(
+            0, dp(42), 1f));
+      }
+    }
+    mContent.addView(row);
   }
 
   private void addGrid(List<String> items, int columns, float textSizeSp,

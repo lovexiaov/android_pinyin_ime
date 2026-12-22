@@ -18,6 +18,8 @@ package cn.lovexiaov.lite.ime;
 
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -184,6 +186,7 @@ public class PinyinIME extends InputMethodService {
   private LinearLayout mInputView;
   private TextView mHintBanner;
   private static final int HINT_BANNER_DURATION = 1800;
+  private int mAppliedOneHandedMode = -1;
 
   /** Snapshot of text cleared by swiping up on the delete key. */
   private static class DeleteUndoState {
@@ -478,7 +481,7 @@ public class PinyinIME extends InputMethodService {
       if (keyCode == KeyEvent.KEYCODE_SPACE) {
         if (!realAction) return true;
         if (mInputModeSwitcher.isEnglishWithSkb()
-            && mInputModeSwitcher.isAutoCapitalizeEnabled()
+            && mInputModeSwitcher.isDoubleSpacePeriodEnabled()
             && mImEn.processDoubleSpacePeriod(getCurrentInputConnection())) {
           syncEnglishSentenceCase();
           return true;
@@ -1276,6 +1279,7 @@ public class PinyinIME extends InputMethodService {
     inputView.addView(mSkbContainer, new LinearLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     mCandidatesContainer.showQuickBar();
+    applyOneHandedMode();
     updateCandidatesVisibility();
 
     mInputRoot = new FrameLayout(this);
@@ -1301,6 +1305,19 @@ public class PinyinIME extends InputMethodService {
     applyBottomInsetPadding(inputView);
     applyBottomInsetPadding(mToolPanel.getView());
     return mInputRoot;
+  }
+
+  /** Applies the one-handed keyboard width and side alignment. */
+  private void applyOneHandedMode() {
+    if (null == mSkbContainer || null == mInputView) return;
+    int mode = Settings.getOneHandedMode(this);
+    boolean changed = mode != mAppliedOneHandedMode;
+    mAppliedOneHandedMode = mode;
+    mSkbContainer.setOneHandedMode(mode);
+    mInputView.setGravity(Settings.ONE_HANDED_RIGHT == mode ? Gravity.RIGHT : Gravity.LEFT);
+    if (changed && mSkbContainer.getWidth() > 0) {
+      mSkbContainer.refreshSkbLayout();
+    }
   }
 
   /**
@@ -1337,6 +1354,7 @@ public class PinyinIME extends InputMethodService {
       if (mEnvironment.reloadKeyboardHeight(this)) {
         mSkbContainer.refreshSkbLayout();
       }
+      applyOneHandedMode();
       mSkbContainer.updateInputMode();
     }
     syncEnglishSentenceCase();
@@ -1528,6 +1546,148 @@ public class PinyinIME extends InputMethodService {
   /** True when the cursor may be moved by sliding on the space key. */
   public boolean canSlideCursor() {
     return ImeState.STATE_IDLE == mImeState;
+  }
+
+  // ------------------------------------------------------------ text editing
+
+  /** Selects all text in the current editor (edit tab). */
+  public boolean selectAllText() {
+    InputConnection ic = getCurrentInputConnection();
+    if (null == ic) return false;
+    mLastCleared = null;
+    if (ic.performContextMenuAction(android.R.id.selectAll)) {
+      showHintBanner(R.string.tool_edit_done);
+      return true;
+    }
+    CharSequence before = ic.getTextBeforeCursor(100000, 0);
+    CharSequence after = ic.getTextAfterCursor(100000, 0);
+    int beforeLen = null == before ? 0 : before.length();
+    int afterLen = null == after ? 0 : after.length();
+    boolean ok = ic.setSelection(0, beforeLen + afterLen);
+    if (ok) showHintBanner(R.string.tool_edit_done);
+    return ok;
+  }
+
+  /** Copies the current selection to the system clipboard. */
+  public boolean copySelectedText() {
+    InputConnection ic = getCurrentInputConnection();
+    if (null == ic) return false;
+    CharSequence selected = ic.getSelectedText(0);
+    if (null == selected || selected.length() == 0) {
+      showHintBanner(R.string.tool_edit_no_selection);
+      return false;
+    }
+    if (ic.performContextMenuAction(android.R.id.copy)) {
+      showHintBanner(R.string.tool_edit_done);
+      return true;
+    }
+    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+    if (null == cm) return false;
+    cm.setPrimaryClip(ClipData.newPlainText("IMELite", selected));
+    showHintBanner(R.string.tool_edit_done);
+    return true;
+  }
+
+  /** Cuts the current selection to the system clipboard. */
+  public boolean cutSelectedText() {
+    InputConnection ic = getCurrentInputConnection();
+    if (null == ic) return false;
+    CharSequence selected = ic.getSelectedText(0);
+    if (null == selected || selected.length() == 0) {
+      showHintBanner(R.string.tool_edit_no_selection);
+      return false;
+    }
+    mLastCleared = null;
+    if (ic.performContextMenuAction(android.R.id.cut)) {
+      showHintBanner(R.string.tool_edit_done);
+      return true;
+    }
+    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+    if (null == cm) return false;
+    cm.setPrimaryClip(ClipData.newPlainText("IMELite", selected));
+    ic.commitText("", 1);
+    showHintBanner(R.string.tool_edit_done);
+    return true;
+  }
+
+  /** Pastes the system clipboard into the current editor. */
+  public boolean pasteClipboard() {
+    InputConnection ic = getCurrentInputConnection();
+    if (null == ic) return false;
+    mLastCleared = null;
+    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+    ClipData clip = null == cm ? null : cm.getPrimaryClip();
+    if (null == clip || clip.getItemCount() <= 0 || null == clip.getItemAt(0)) {
+      showHintBanner(R.string.tool_edit_nothing_to_paste);
+      return false;
+    }
+    CharSequence text = clip.getItemAt(0).coerceToText(this);
+    if (null == text || text.length() == 0) {
+      showHintBanner(R.string.tool_edit_nothing_to_paste);
+      return false;
+    }
+    if (ic.performContextMenuAction(android.R.id.paste)) {
+      showHintBanner(R.string.tool_edit_done);
+      return true;
+    }
+    ic.commitText(text, 1);
+    showHintBanner(R.string.tool_edit_done);
+    return true;
+  }
+
+  /** Deletes the previous word (or one CJK character) from the editor. */
+  public boolean deletePreviousWord() {
+    if (null != mInputModeSwitcher && mInputModeSwitcher.isPasswordField()) {
+      return false;
+    }
+    InputConnection ic = getCurrentInputConnection();
+    if (null == ic) return false;
+    mLastCleared = null;
+    resetToIdleState(false);
+    CharSequence beforeCs = ic.getTextBeforeCursor(256, 0);
+    if (null == beforeCs || beforeCs.length() == 0) {
+      showHintBanner(R.string.tool_edit_nothing_to_delete);
+      return false;
+    }
+    String text = beforeCs.toString();
+    int end = text.length();
+    int start = end;
+    while (start > 0 && Character.isWhitespace(text.charAt(start - 1))) start--;
+    if (start > 0) {
+      int lastCp = text.codePointBefore(start);
+      if (isCjkCodePoint(lastCp)) {
+        start -= Character.charCount(lastCp);
+      } else {
+        while (start > 0) {
+          int cp = text.codePointBefore(start);
+          if (Character.isWhitespace(cp)) break;
+          start -= Character.charCount(cp);
+        }
+      }
+    }
+    int count = end - start;
+    if (count <= 0) {
+      showHintBanner(R.string.tool_edit_nothing_to_delete);
+      return false;
+    }
+    ic.deleteSurroundingText(count, 0);
+    showHintBanner(R.string.hint_delete_word);
+    return true;
+  }
+
+  /** Swipe-left on the delete key: deletes the previous word while idle. */
+  public boolean handleDeleteWordGesture() {
+    if (ImeState.STATE_IDLE != mImeState) return false;
+    return deletePreviousWord();
+  }
+
+  private static boolean isCjkCodePoint(int cp) {
+    return (cp >= 0x3400 && cp <= 0x4DBF)
+        || (cp >= 0x4E00 && cp <= 0x9FFF)
+        || (cp >= 0xF900 && cp <= 0xFAFF)
+        || (cp >= 0x3040 && cp <= 0x30FF)
+        || (cp >= 0xAC00 && cp <= 0xD7AF)
+        || (cp >= 0x20000 && cp <= 0x2FA1F);
   }
 
   /** Moves the cursor left (-1) or right (+1) in the current editor. */

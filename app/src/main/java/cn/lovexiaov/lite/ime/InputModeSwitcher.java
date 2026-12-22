@@ -23,6 +23,7 @@ import android.view.inputmethod.EditorInfo;
 import cn.lovexiaov.lite.ime.skb.SoftKeyboard;
 import cn.lovexiaov.lite.ime.skb.SoftKeyboard.KeyRow;
 import cn.lovexiaov.lite.ime.common.Environment;
+import cn.lovexiaov.lite.ime.setting.Settings;
 
 /**
  * Switcher used to switching input mode between Chinese, English, symbol,etc.
@@ -792,7 +793,14 @@ public class InputModeSwitcher {
    * must stay off for passwords, email addresses and URIs.
    */
   public boolean isAutoCapitalizeEnabled() {
-    return !isEnglishOnlyEditor(mEditorInfo);
+    return !isEnglishOnlyEditor(mEditorInfo)
+        && Settings.isAutoCapitalizeEnabled(mImeService);
+  }
+
+  /** Double-space period follows the same editor restrictions as auto-cap. */
+  public boolean isDoubleSpacePeriodEnabled() {
+    return !isEnglishOnlyEditor(mEditorInfo)
+        && Settings.isDoubleSpacePeriodEnabled(mImeService);
   }
 
   /**

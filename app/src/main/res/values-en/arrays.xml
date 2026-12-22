@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="keyboard_height_entries">
+        <item>Compact</item>
+        <item>Standard</item>
+        <item>Tall</item>
+        <item>Extra tall</item>
+    </string-array>
+
+    <string-array name="one_handed_entries">
+        <item>Off</item>
+        <item>Left hand</item>
+        <item>Right hand</item>
+    </string-array>
+    <string-array name="one_handed_values">
+        <item>off</item>
+        <item>left</item>
+        <item>right</item>
+    </string-array>
+</resources>

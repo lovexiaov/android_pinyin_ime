@@ -76,6 +76,23 @@
             android:background="@drawable/tool_tab_bg"
             android:clickable="true"
             android:focusable="true" />
+
+        <TextView
+            android:id="@+id/tool_tab_edit"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="4dp"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
+            android:text="@string/tool_tab_edit"
+            android:textColor="@color/footnote_color"
+            android:textSize="15sp"
+            android:background="@drawable/tool_tab_bg"
+            android:clickable="true"
+            android:focusable="true" />
     </LinearLayout>
 
     <View
@@ -83,6 +100,21 @@
         android:layout_height="1dp"
         android:layout_marginTop="8dp"
         android:background="@color/divider" />
+
+    <HorizontalScrollView
+        android:id="@+id/tool_emoji_category_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/tool_emoji_categories"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <ScrollView
         android:id="@+id/tool_scroll"

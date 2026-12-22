@@ -51,6 +51,7 @@ public class SettingsActivity extends PreferenceActivity
   private CheckBoxPreference mVibratePref;
   private CheckBoxPreference mPredictionPref;
   private ListPreference mKeyboardHeightPref;
+  private ListPreference mOneHandedPref;
 
   @Override protected void onCreate(Bundle savedInstanceState) {
     setTheme(R.style.SettingsTheme);
@@ -70,10 +71,15 @@ public class SettingsActivity extends PreferenceActivity
         (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_prediction_key));
     mKeyboardHeightPref =
         (ListPreference) prefSet.findPreference(getString(R.string.setting_keyboard_height_key));
+    mOneHandedPref =
+        (ListPreference) prefSet.findPreference(getString(R.string.setting_one_handed_key));
 
     prefSet.setOnPreferenceChangeListener(this);
     if (null != mKeyboardHeightPref) {
       mKeyboardHeightPref.setOnPreferenceChangeListener(this);
+    }
+    if (null != mOneHandedPref) {
+      mOneHandedPref.setOnPreferenceChangeListener(this);
     }
     Preference clearClipboard = prefSet.findPreference(
         getString(R.string.setting_clear_clipboard_key));
@@ -116,6 +122,8 @@ public class SettingsActivity extends PreferenceActivity
   @Override public boolean onPreferenceChange(Preference preference, Object newValue) {
     if (preference == mKeyboardHeightPref && null != newValue) {
       updateKeyboardHeightSummary(String.valueOf(newValue));
+    } else if (preference == mOneHandedPref && null != newValue) {
+      updateOneHandedSummary(String.valueOf(newValue));
     }
     return true;
   }
@@ -200,6 +208,9 @@ public class SettingsActivity extends PreferenceActivity
     if (null != mKeyboardHeightPref) {
       updateKeyboardHeightSummary(mKeyboardHeightPref.getValue());
     }
+    if (null != mOneHandedPref) {
+      updateOneHandedSummary(mOneHandedPref.getValue());
+    }
   }
 
   private void updateKeyboardHeightSummary(String value) {
@@ -207,6 +218,14 @@ public class SettingsActivity extends PreferenceActivity
     int index = mKeyboardHeightPref.findIndexOfValue(value);
     if (index >= 0) {
       mKeyboardHeightPref.setSummary(mKeyboardHeightPref.getEntries()[index]);
+    }
+  }
+
+  private void updateOneHandedSummary(String value) {
+    if (null == mOneHandedPref) return;
+    int index = mOneHandedPref.findIndexOfValue(value);
+    if (index >= 0) {
+      mOneHandedPref.setSummary(mOneHandedPref.getEntries()[index]);
     }
   }
 

@@ -38,6 +38,7 @@ import cn.lovexiaov.lite.ime.InputModeSwitcher;
 import cn.lovexiaov.lite.ime.PinyinIME;
 import cn.lovexiaov.lite.ime.R;
 import cn.lovexiaov.lite.ime.common.SkbPool;
+import cn.lovexiaov.lite.ime.setting.Settings;
 import cn.lovexiaov.lite.ime.skb.SoftKey;
 import cn.lovexiaov.lite.ime.skb.SoftKeyboard;
 
@@ -114,6 +115,9 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
   /** Used to indicate whether a popup soft keyboard is shown. */
   private boolean mPopupSkbShow = false;
+
+  /** One-handed alignment: off, left or right. */
+  private int mOneHandedMode = Settings.ONE_HANDED_OFF;
 
   /**
    * Used to indicate whether a popup soft keyboard is just shown, and waits
@@ -207,6 +211,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
   private float mSlideAccumX;
   private int mSlideStepPx;
   private int mDeleteThresholdPx;
+  private int mDeleteWordThresholdPx;
   private int mSwipeUpThresholdPx;
 
   public SkbContainer(Context context, AttributeSet attrs) {
@@ -293,8 +298,22 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     return;
   }
 
-  private void updateSkbLayout() {
+  /** Width used by the keyboard; narrowed when one-handed mode is active. */
+  private int getKeyboardWidth() {
     int screenWidth = mEnvironment.getScreenWidth();
+    if (Settings.ONE_HANDED_OFF == mOneHandedMode) {
+      return screenWidth;
+    }
+    return Math.max(1, (int) (screenWidth * 0.88f));
+  }
+
+  /** Changes one-handed alignment and rebuilds key geometry when needed. */
+  public void setOneHandedMode(int mode) {
+    mOneHandedMode = mode;
+  }
+
+  private void updateSkbLayout() {
+    int screenWidth = getKeyboardWidth();
     int keyHeight = mEnvironment.getKeyHeight();
     int skbHeight = mEnvironment.getSkbHeight();
 
@@ -355,6 +374,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     } else if (keyCodeKey && KeyEvent.KEYCODE_DEL == keyCode) {
       mKeyGesture = KEY_GESTURE_DELETE;
       mDeleteThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.55f));
+      mDeleteWordThresholdPx = Math.max(1, (int) (mSoftKeyDown.width() * 0.5f));
     } else if (null != mSoftKeyDown.getSwipeUpLabel()) {
       mKeyGesture = KEY_GESTURE_SWIPE_UP;
       mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.32f));
@@ -447,6 +467,14 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
           mLongPressTimer.removeTimer();
           if (null != mSkv) mSkv.resetKeyPress(0);
           ime.handleDeleteGestureDown();
+        } else if (mGestureDownX - x >= mDeleteWordThresholdPx) {
+          mDeleteSwipeTriggered = true;
+          mGestureActive = true;
+          mDiscardEvent = true;
+          mWaitForTouchUp = false;
+          mLongPressTimer.removeTimer();
+          if (null != mSkv) mSkv.resetKeyPress(0);
+          ime.handleDeleteWordGesture();
         }
       }
       // Absorb movement on the delete key so it does not slide onto another
@@ -559,7 +587,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
   @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
     Environment env = Environment.getInstance();
-    int measuredWidth = env.getScreenWidth();
+    int measuredWidth = getKeyboardWidth();
     int measuredHeight = getPaddingTop();
     measuredHeight += env.getSkbHeight();
     widthMeasureSpec = MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY);
