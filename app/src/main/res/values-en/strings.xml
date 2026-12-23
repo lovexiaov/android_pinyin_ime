@@ -23,6 +23,8 @@
 
     <string name="setting_fuzzy_title">Fuzzy Pinyin</string>
     <string name="setting_fuzzy_summary">Relax easily confused syllables, e.g. z/zh, an/ang</string>
+    <string name="setting_fuzzy_enabled_title">Enable fuzzy Pinyin</string>
+    <string name="setting_fuzzy_enabled_summary">Master switch. Turn off to ignore all rules below.</string>
     <string name="setting_fuzzy_zh_z_title">z / zh</string>
     <string name="setting_fuzzy_ch_c_title">c / ch</string>
     <string name="setting_fuzzy_sh_s_title">s / sh</string>

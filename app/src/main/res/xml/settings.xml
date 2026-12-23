@@ -79,6 +79,12 @@
 
     <PreferenceCategory android:title="@string/setting_fuzzy_title">
       <CheckBoxPreference
+        android:key="@string/setting_fuzzy_enabled"
+        android:title="@string/setting_fuzzy_enabled_title"
+        android:summary="@string/setting_fuzzy_enabled_summary"
+        android:persistent="true"
+        android:defaultValue="true"/>
+      <CheckBoxPreference
         android:key="@string/setting_fuzzy_zh_z"
         android:title="@string/setting_fuzzy_zh_z_title"
         android:persistent="true"

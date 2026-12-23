@@ -131,6 +131,9 @@ public class PinyinDecoderService extends Service {
    */
   public static int readFuzzyMask(Context context) {
     SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+    if (!prefs.getBoolean(context.getString(R.string.setting_fuzzy_enabled), true)) {
+      return 0;
+    }
     int mask = 0;
     if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_zh_z), true))
       mask |= FUZZY_ZH_Z;

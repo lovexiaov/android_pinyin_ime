@@ -67,6 +67,9 @@
 
     <string name="setting_fuzzy_title">模糊音</string>
     <string name="setting_fuzzy_summary">放宽容易混淆的拼音，例如 z/zh、an/ang</string>
+    <string name="setting_fuzzy_enabled">setting_fuzzy_enabled</string>
+    <string name="setting_fuzzy_enabled_title">启用模糊音</string>
+    <string name="setting_fuzzy_enabled_summary">总开关，关闭后不使用下方任何模糊音规则</string>
     <string name="setting_fuzzy_zh_z">setting_fuzzy_zh_z</string>
     <string name="setting_fuzzy_ch_c">setting_fuzzy_ch_c</string>
     <string name="setting_fuzzy_sh_s">setting_fuzzy_sh_s</string>

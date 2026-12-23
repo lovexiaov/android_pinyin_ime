@@ -48,9 +48,22 @@ public class SettingsActivity extends PreferenceActivity
 
   private static final String TAG = "SettingsActivity";
 
+  private static final int[] FUZZY_RULE_KEYS = {
+      R.string.setting_fuzzy_zh_z,
+      R.string.setting_fuzzy_ch_c,
+      R.string.setting_fuzzy_sh_s,
+      R.string.setting_fuzzy_n_l,
+      R.string.setting_fuzzy_f_h,
+      R.string.setting_fuzzy_r_l,
+      R.string.setting_fuzzy_an_ang,
+      R.string.setting_fuzzy_en_eng,
+      R.string.setting_fuzzy_in_ing
+  };
+
   private CheckBoxPreference mKeySoundPref;
   private CheckBoxPreference mVibratePref;
   private CheckBoxPreference mPredictionPref;
+  private CheckBoxPreference mFuzzyEnabledPref;
   private ListPreference mKeyboardHeightPref;
   private ListPreference mOneHandedPref;
 
@@ -70,12 +83,17 @@ public class SettingsActivity extends PreferenceActivity
         (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_vibrate_key));
     mPredictionPref =
         (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_prediction_key));
+    mFuzzyEnabledPref =
+        (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_fuzzy_enabled));
     mKeyboardHeightPref =
         (ListPreference) prefSet.findPreference(getString(R.string.setting_keyboard_height_key));
     mOneHandedPref =
         (ListPreference) prefSet.findPreference(getString(R.string.setting_one_handed_key));
 
     prefSet.setOnPreferenceChangeListener(this);
+    if (null != mFuzzyEnabledPref) {
+      mFuzzyEnabledPref.setOnPreferenceChangeListener(this);
+    }
     if (null != mKeyboardHeightPref) {
       mKeyboardHeightPref.setOnPreferenceChangeListener(this);
     }
@@ -125,6 +143,13 @@ public class SettingsActivity extends PreferenceActivity
       updateKeyboardHeightSummary(String.valueOf(newValue));
     } else if (preference == mOneHandedPref && null != newValue) {
       updateOneHandedSummary(String.valueOf(newValue));
+    } else if (preference == mFuzzyEnabledPref && null != newValue) {
+      updateFuzzyRulePrefsEnabled(Boolean.TRUE.equals(newValue));
+      getWindow().getDecorView().post(new Runnable() {
+        @Override public void run() {
+          PinyinDecoderService.applyFuzzyMaskFromPrefs(getApplicationContext());
+        }
+      });
     }
     return true;
   }
@@ -211,6 +236,9 @@ public class SettingsActivity extends PreferenceActivity
     mKeySoundPref.setChecked(Settings.getKeySound());
     mVibratePref.setChecked(Settings.getVibrate());
     mPredictionPref.setChecked(Settings.getPrediction());
+    if (null != mFuzzyEnabledPref) {
+      updateFuzzyRulePrefsEnabled(mFuzzyEnabledPref.isChecked());
+    }
     if (null != mKeyboardHeightPref) {
       updateKeyboardHeightSummary(mKeyboardHeightPref.getValue());
     }
@@ -232,6 +260,15 @@ public class SettingsActivity extends PreferenceActivity
     int index = mOneHandedPref.findIndexOfValue(value);
     if (index >= 0) {
       mOneHandedPref.setSummary(mOneHandedPref.getEntries()[index]);
+    }
+  }
+
+  private void updateFuzzyRulePrefsEnabled(boolean enabled) {
+    PreferenceScreen prefSet = getPreferenceScreen();
+    if (null == prefSet) return;
+    for (int keyRes : FUZZY_RULE_KEYS) {
+      Preference pref = prefSet.findPreference(getString(keyRes));
+      if (null != pref) pref.setEnabled(enabled);
     }
   }
 
