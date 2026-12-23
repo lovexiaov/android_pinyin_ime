@@ -25,7 +25,8 @@
 
   <row>
     <keys splitter="|" labels="1|2|3" codes="8|9|10"/>
-    <key code="67" label="删除" key_type="1" repeat="true"/>
+    <key code="67" icon="@drawable/delete_icon"
+      icon_popup="@drawable/delete_popup_icon" key_type="1" repeat="true"/>
   </row>
 
   <row>

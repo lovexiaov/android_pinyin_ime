@@ -120,6 +120,12 @@ public class SoftKeyToggle extends SoftKey {
     return mKeyLabel;
   }
 
+  @Override public String getSubLabel() {
+    ToggleState state = getToggleState();
+    if (null != state) return state.mSubLabel;
+    return super.getSubLabel();
+  }
+
   @Override public String getSwipeUpLabel() {
     ToggleState state = getToggleState();
     if (null != state) return state.mSwipeUpLabel;
@@ -251,6 +257,7 @@ public class SoftKeyToggle extends SoftKey {
     public Drawable mKeyIcon;
     public Drawable mKeyIconPopup;
     public String mKeyLabel;
+    public String mSubLabel;
     public String mSwipeUpLabel;
     public ToggleState mNextState;
 

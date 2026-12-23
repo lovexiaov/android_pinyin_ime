@@ -19,7 +19,8 @@
              the IME is fully offline. -->
         <uses-permission android:name="android.permission.VIBRATE"/>
 
-        <application android:icon="@drawable/app_icon"
+        <application android:icon="@mipmap/ic_launcher"
+          android:roundIcon="@mipmap/ic_launcher"
           android:label="@string/ime_name"
           android:allowBackup="false">
 

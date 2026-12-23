@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- IMELite adaptive icon foreground source: 108dp layer, content in the central 72dp viewport. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 768 768" width="432" height="432">
+  <path d="M172 104H340A88 88 0 0 1 428 192V304A88 88 0 0 1 340 392H270L206 438C196 446 180 439 180 426V392H172A88 88 0 0 1 84 304V192A88 88 0 0 1 172 104Z" fill="#ffffff"/>
+  <text x="256" y="315" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif" font-size="182" font-weight="800" fill="#1D4ED8">拼</text>
+  <circle cx="374" cy="158" r="20" fill="#FFC857"/>
+</svg>

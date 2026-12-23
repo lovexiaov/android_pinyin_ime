@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- IMELite app icon source: 512x512. Exported to drawable-*dpi/app_icon.png and mipmap-*dpi/ic_launcher.png. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F8DFF"/>
+      <stop offset=".55" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <radialGradient id="brandGlow" cx=".22" cy=".15" r=".85">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".42"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#brandGrad)"/>
+  <rect width="512" height="512" rx="118" fill="url(#brandGlow)"/>
+  <path d="M172 104H340A88 88 0 0 1 428 192V304A88 88 0 0 1 340 392H270L206 438C196 446 180 439 180 426V392H172A88 88 0 0 1 84 304V192A88 88 0 0 1 172 104Z" fill="#ffffff"/>
+  <text x="256" y="315" text-anchor="middle" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif" font-size="182" font-weight="800" fill="#1D4ED8">拼</text>
+  <circle cx="374" cy="158" r="20" fill="#FFC857"/>
+</svg>

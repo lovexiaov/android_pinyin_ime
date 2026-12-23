@@ -236,6 +236,9 @@ public class XmlKeyboardLoader {
   /** Attribute tag of the key label in a key. */
   private static final String XMLATTR_KEY_LABEL = "label";
 
+  /** Attribute tag of the small secondary label under the main key label. */
+  private static final String XMLATTR_KEY_SUB_LABEL = "sub_label";
+
   /** Attribute tag of the secondary label produced by swiping up on a key. */
   private static final String XMLATTR_KEY_SWIPE_UP_LABEL = "swipe_up_label";
 
@@ -625,6 +628,7 @@ public class XmlKeyboardLoader {
       throws XmlPullParserException, IOException {
     int keyCode = getInteger(xrp, XMLATTR_KEY_CODE, 0);
     String keyLabel = getString(xrp, XMLATTR_KEY_LABEL, null);
+    String subLabel = getString(xrp, XMLATTR_KEY_SUB_LABEL, null);
     String swipeUpLabel = getString(xrp, XMLATTR_KEY_SWIPE_UP_LABEL, null);
     Drawable keyIcon = getDrawable(xrp, XMLATTR_KEY_ICON, null);
     Drawable keyIconPopup = getDrawable(xrp, XMLATTR_KEY_ICON_POPUP, null);
@@ -674,6 +678,7 @@ public class XmlKeyboardLoader {
 
     // Set the normal state
     softKey.setKeyAttribute(keyCode, keyLabel, attrKey.repeat, attrKey.balloon);
+    softKey.setSubLabel(subLabel);
     softKey.setSwipeUpLabel(swipeUpLabel);
     softKey.setPopupSkbId(popupSkbId);
     softKey.setKeyType(mSkbTemplate.getKeyType(attrKey.keyType), keyIcon, keyIconPopup);
@@ -696,6 +701,7 @@ public class XmlKeyboardLoader {
     } else {
       keyCode = getInteger(xrp, XMLATTR_KEY_CODE, 0);
     }
+    String subLabel = getString(xrp, XMLATTR_KEY_SUB_LABEL, null);
     String swipeUpLabel = getString(xrp, XMLATTR_KEY_SWIPE_UP_LABEL, null);
     Drawable icon = getDrawable(xrp, XMLATTR_KEY_ICON, null);
     Drawable iconPopup = getDrawable(xrp, XMLATTR_KEY_ICON_POPUP, null);
@@ -712,6 +718,7 @@ public class XmlKeyboardLoader {
     rootState.mKeyIcon = icon;
     rootState.mKeyIconPopup = iconPopup;
     rootState.mKeyLabel = keyLabel;
+    rootState.mSubLabel = subLabel;
     rootState.mSwipeUpLabel = swipeUpLabel;
 
     boolean repeat = getBoolean(xrp, XMLATTR_KEY_REPEAT, attrKey.repeat);

@@ -42,11 +42,13 @@
     bg="@drawable/light_key_bg"
     hlbg="@drawable/light_key_hl_bg"/>
 
-  <!-- Light key, light is on -->
+  <!-- Light key, light is on: accent text/icon to match the active state. -->
   <key_type
     id="3"
     bg="@drawable/light_key_up_bg"
-    hlbg="@drawable/light_key_up_hl_bg"/>
+    hlbg="@drawable/light_key_up_hl_bg"
+    color="@color/accent"
+    color_highlight="@color/accent_pressed"/>
 
   <!-- key without background-->
   <key_type
@@ -81,8 +83,7 @@
   <key_icon code="66" icon="@drawable/enter_icon"
     icon_popup="@drawable/enter_popup_icon"/>
 
-  <!-- Delete key: the old AOSP asset had "DEL" baked into the bitmap, so the
-       key now uses a text label instead of an icon. -->
+  <!-- Delete key uses the unified backspace icon (see doc/icon-redesign.html). -->
 
   <!--code 对应 <key-icon> 节点中的 code；key_type 对应 <key_type> 节点中的 id-->
   <!-- Default key definition -->
@@ -111,7 +112,8 @@
   <!-- Delete key.-->
   <key id="3" start_pos_x="85.715%p" start_pos_y="50%p"
       width="14.285%p" height="25%p" code="67" key_type="1"
-      label="删除" repeat="true"/>
+      icon="@drawable/delete_icon" icon_popup="@drawable/delete_popup_icon"
+      repeat="true"/>
 
   <!-- Symbol-switching key (off-mode).-->
   <key id="4" code="-3" start_pos_x="0%p" start_pos_y="75%p"

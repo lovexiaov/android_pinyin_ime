@@ -13,6 +13,8 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
+<!-- Phone keypad: typographic keys (digit + small letter group), no old
+     num*.png bitmaps. -->
 <keyboard
   skb_template="@xml/skb_template1"
   width="25%p"
@@ -22,51 +24,50 @@
   balloon="false">
 
   <row>
-    <key icon="@drawable/num1" code="8">
+    <key label="1" code="8">
       <toggle_state state_id="@string/toggle_phone_sym" label="("/>
     </key>
-    <key icon="@drawable/num2" code="9">
+    <key label="2" sub_label="ABC" code="9">
       <toggle_state state_id="@string/toggle_phone_sym" label="/"/>
     </key>
-    <key icon="@drawable/num3" code="10">
+    <key label="3" sub_label="DEF" code="10">
       <toggle_state state_id="@string/toggle_phone_sym" label=")"/>
     </key>
     <key label="-"/>
   </row>
 
   <row>
-    <key icon="@drawable/num4" code="11">
+    <key label="4" sub_label="GHI" code="11">
       <toggle_state state_id="@string/toggle_phone_sym" label="N"/>
     </key>
-    <key icon="@drawable/num5" code="12">
+    <key label="5" sub_label="JKL" code="12">
       <toggle_state state_id="@string/toggle_phone_sym" label="暂 停" code="44"/>
     </key>
-    <key icon="@drawable/num6" code="13">
+    <key label="6" sub_label="MNO" code="13">
       <toggle_state state_id="@string/toggle_phone_sym" label=","/>
     </key>
     <key label="."/>
   </row>
 
   <row>
-    <key icon="@drawable/num7" code="14">
-      <toggle_state state_id="@string/toggle_phone_sym" label="*"
-        icon="@drawable/numstar"/>
+    <key label="7" sub_label="PQRS" code="14">
+      <toggle_state state_id="@string/toggle_phone_sym" label="*"/>
     </key>
-    <key icon="@drawable/num8" code="15">
+    <key label="8" sub_label="TUV" code="15">
       <toggle_state state_id="@string/toggle_phone_sym" label="等 待" code="51"/>
     </key>
-    <key icon="@drawable/num9" code="16">
+    <key label="9" sub_label="WXYZ" code="16">
       <toggle_state state_id="@string/toggle_phone_sym" label="\#"/>
-        icon="@drawable/numpound"/>
     </key>
-    <key code="67" label="删除" key_type="1" repeat="true"/>
+    <key code="67" icon="@drawable/delete_icon"
+      icon_popup="@drawable/delete_popup_icon" key_type="1" repeat="true"/>
   </row>
 
   <row>
-    <key icon="@drawable/numalt" code="-4" repeat="true">
+    <key label="*#" key_type="1" code="-4" repeat="true">
       <toggle_state state_id="@string/toggle_phone_sym" label="123" code="-4"/>
     </key>
-    <key icon="@drawable/num0" code="7">
+    <key label="0" sub_label="+" code="7">
       <toggle_state state_id="@string/toggle_phone_sym" label="+"/>
     </key>
     <key code="62" label="空格"/>

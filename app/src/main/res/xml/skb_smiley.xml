@@ -24,52 +24,33 @@
   balloon="true">
 
   <row>
-    <key label=":)" icon="@drawable/emotion_icon_00"
-      icon_popup="@drawable/emotion_icon_00_popup"/>
-    <key label=";)" icon="@drawable/emotion_icon_01"
-      icon_popup="@drawable/emotion_icon_01_popup"/>
-    <key label=":P" icon="@drawable/emotion_icon_02"
-      icon_popup="@drawable/emotion_icon_02_popup"/>
-    <key label=":D" icon="@drawable/emotion_icon_03"
-      icon_popup="@drawable/emotion_icon_03_popup"/>
-    <key label="^_^" icon="@drawable/emotion_icon_04"
-      icon_popup="@drawable/emotion_icon_04_popup"/>
-    <key label="^O^" icon="@drawable/emotion_icon_05"
-      icon_popup="@drawable/emotion_icon_05_popup"/>
-    <key label=":-*" icon="@drawable/emotion_icon_06"
-      icon_popup="@drawable/emotion_icon_06_popup"/>
+    <key label=":)"/>
+    <key label=";)"/>
+    <key label=":P"/>
+    <key label=":D"/>
+    <key label="^_^"/>
+    <key label="^O^"/>
+    <key label=":-*"/>
   </row>
 
   <row>
-    <key label=":(" icon="@drawable/emotion_icon_10"
-      icon_popup="@drawable/emotion_icon_10_popup"/>
-    <key label=":'(" icon="@drawable/emotion_icon_11"
-      icon_popup="@drawable/emotion_icon_11_popup"/>
-    <key label=":S" icon="@drawable/emotion_icon_12"
-      icon_popup="@drawable/emotion_icon_12_popup"/>
-    <key label=":O" icon="@drawable/emotion_icon_13"
-      icon_popup="@drawable/emotion_icon_13_popup"/>
-    <key label="-_-" icon="@drawable/emotion_icon_14"
-      icon_popup="@drawable/emotion_icon_14_popup"/>
-    <key label="-_-z" icon="@drawable/emotion_icon_15"
-      icon_popup="@drawable/emotion_icon_15_popup"/>
-    <key label="-_-||" icon="@drawable/emotion_icon_16"
-      icon_popup="@drawable/emotion_icon_16_popup"/>
+    <key label=":("/>
+    <key label=":'("/>
+    <key label=":S"/>
+    <key label=":O"/>
+    <key label="-_-"/>
+    <key label="-_-z"/>
+    <key label="-_-||"/>
   </row>
 
   <row>
     <key code="-6" key_type="3" icon="@drawable/smiley_icon"
       icon_popup="@drawable/smiley_popup_icon"/>
-    <key label="¬_¬" icon="@drawable/emotion_icon_20"
-      icon_popup="@drawable/emotion_icon_20_popup"/>
-    <key label="\@_\@" icon="@drawable/emotion_icon_21"
-      icon_popup="@drawable/emotion_icon_21_popup"/>
-    <key label="&gt;_&lt;" icon="@drawable/emotion_icon_22"
-      icon_popup="@drawable/emotion_icon_22_popup"/>
-    <key label="T_T" icon="@drawable/emotion_icon_23"
-      icon_popup="@drawable/emotion_icon_23_popup"/>
-    <key label="囧" icon="@drawable/emotion_icon_24"
-      icon_popup="@drawable/emotion_icon_24_popup"/>
+    <key label="¬_¬"/>
+    <key label="\@_\@"/>
+    <key label="&gt;_&lt;"/>
+    <key label="T_T"/>
+    <key label="囧"/>
     <key id="3"/>
   </row>
 

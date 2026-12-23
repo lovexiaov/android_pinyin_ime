@@ -59,6 +59,12 @@ public class SoftKey {
   protected String mKeyLabel;
 
   /**
+   * Optional small label drawn beneath the main label, e.g. the letter group
+   * on a phone keypad digit key.
+   */
+  protected String mSubLabel;
+
+  /**
    * Optional secondary label produced by swiping up on this key. It is also
    * drawn as a small hint in the key's corner.
    */
@@ -142,6 +148,14 @@ public class SoftKey {
 
   public String getKeyLabel() {
     return mKeyLabel;
+  }
+
+  public String getSubLabel() {
+    return mSubLabel;
+  }
+
+  public void setSubLabel(String label) {
+    mSubLabel = label;
   }
 
   public String getSwipeUpLabel() {

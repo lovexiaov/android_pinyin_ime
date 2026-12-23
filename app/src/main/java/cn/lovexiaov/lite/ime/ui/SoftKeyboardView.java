@@ -20,7 +20,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Paint.FontMetricsInt;
-import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -491,9 +490,8 @@ public class SoftKeyboardView extends View {
     Drawable keyIcon = softKey.getKeyIcon();
     if (null != keyIcon) {
       Drawable icon = keyIcon;
-      // The bundled glyphs are white bitmaps; tint them with the key's label
-      // colour so they stay crisp on the light keys and on pressed states.
-      icon.setColorFilter(textColor, PorterDuff.Mode.SRC_IN);
+      // New glyph bitmaps carry their final ink/accent/white colours, so draw
+      // them directly instead of tinting them with the key label colour.
       int iconWidth = icon.getIntrinsicWidth();
       int iconHeight = icon.getIntrinsicHeight();
       int marginLeft = (softKey.width() - iconWidth) / 2;
@@ -501,7 +499,6 @@ public class SoftKeyboardView extends View {
       icon.setBounds(softKey.mLeft + marginLeft, softKey.mTop + marginTop,
           softKey.mLeft + marginLeft + iconWidth, softKey.mTop + marginTop + iconHeight);
       icon.draw(canvas);
-      icon.clearColorFilter();
     } else if (null != keyLabel) {
       mPaint.setColor(textColor);
       // Two-character labels (e.g. 空格 / 删除) can be wider than the key
@@ -515,8 +512,27 @@ public class SoftKeyboardView extends View {
       }
       FontMetricsInt fm = mPaint.getFontMetricsInt();
       float x = softKey.mLeft + (softKey.width() - textWidth) / 2.0f;
-      float baseline = softKey.mTop + (softKey.height() - (fm.ascent + fm.descent)) / 2.0f;
-      canvas.drawText(keyLabel, x, baseline, mPaint);
+      String subLabel = softKey.getSubLabel();
+      if (null != subLabel && subLabel.length() > 0) {
+        // Main label sits slightly high so the small letter group can sit
+        // below it, e.g. phone keypad "2" with "ABC".
+        float mainBaseline =
+            softKey.mTop + softKey.height() * 0.46f - (fm.ascent + fm.descent) / 2.0f;
+        canvas.drawText(keyLabel, x, mainBaseline, mPaint);
+        float density = getResources().getDisplayMetrics().density;
+        float subSize = Math.max(originalSize * 0.40f, 8f * density);
+        mPaint.setTextSize(subSize);
+        float subWidth = mPaint.measureText(subLabel);
+        float subX = softKey.mLeft + (softKey.width() - subWidth) / 2.0f;
+        FontMetricsInt subFm = mPaint.getFontMetricsInt();
+        float subBaseline =
+            softKey.mTop + softKey.height() * 0.83f - (subFm.ascent + subFm.descent) / 2.0f;
+        canvas.drawText(subLabel, subX, subBaseline, mPaint);
+      } else {
+        float baseline =
+            softKey.mTop + (softKey.height() - (fm.ascent + fm.descent)) / 2.0f;
+        canvas.drawText(keyLabel, x, baseline, mPaint);
+      }
       mPaint.setTextSize(originalSize);
     }
 
