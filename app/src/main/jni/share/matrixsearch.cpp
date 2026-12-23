@@ -32,6 +32,12 @@ namespace ime_pinyin {
 // Pinyin is enabled (original spelling + fuzzy variants).
 static const uint16 kMaxParallelSplIds = 8;
 
+// Keep the learned user dictionary bounded so it cannot grow forever on disk
+// or in memory. When full, the least valuable entries are reclaimed first.
+static const uint32 kUserDictLimitCount = 5000;
+static const uint32 kUserDictLimitSize = 200000;
+static const uint32 kUserDictReclaimRatio = 20;
+
 MatrixSearch::MatrixSearch() {
   inited_ = false;
   spl_trie_ = SpellingTrie::get_cpinstance();
@@ -140,7 +146,7 @@ bool MatrixSearch::init(const char *fn_sys_dict, const char *fn_usr_dict) {
     delete user_dict_;
     user_dict_ = NULL;
   } else{
-    user_dict_->set_total_lemma_count_of_others(NGram::kSysDictTotalFreq);
+    configure_user_dict();
   }
 
   reset_search0();
@@ -164,7 +170,7 @@ bool MatrixSearch::init_fd(int sys_fd, long start_offset, long length,
     delete user_dict_;
     user_dict_ = NULL;
   } else {
-    user_dict_->set_total_lemma_count_of_others(NGram::kSysDictTotalFreq);
+    configure_user_dict();
   }
 
   reset_search0();
@@ -186,9 +192,30 @@ void MatrixSearch::close() {
   inited_ = false;
 }
 
+void MatrixSearch::configure_user_dict() {
+  if (NULL == user_dict_)
+    return;
+  UserDict *user_dict = static_cast<UserDict*>(user_dict_);
+  user_dict->set_limit(kUserDictLimitCount, kUserDictLimitSize,
+                       kUserDictReclaimRatio);
+  user_dict->set_total_lemma_count_of_others(NGram::kSysDictTotalFreq);
+}
+
 void MatrixSearch::flush_cache() {
   if (NULL != user_dict_)
-    user_dict_->flush_cache();
+    static_cast<UserDict*>(user_dict_)->flush_to_disk();
+}
+
+bool MatrixSearch::clear_user_dict() {
+  if (NULL == user_dict_)
+    return false;
+  if (!static_cast<UserDict*>(user_dict_)->clear_dict())
+    return false;
+  configure_user_dict();
+  update_dict_freq();
+  if (inited_)
+    reset_search0();
+  return true;
 }
 
 void MatrixSearch::set_xi_an_switch(bool xi_an_enabled) {

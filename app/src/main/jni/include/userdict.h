@@ -82,6 +82,12 @@ class UserDict : public AtomDictBase {
 
   void flush_cache();
 
+  /** Persist dirty in-memory changes without dropping the loaded dictionary. */
+  void flush_to_disk();
+
+  /** Drop all learned lemmas and recreate an empty user dictionary. */
+  bool clear_dict();
+
   void set_limit(uint32 max_lemma_count, uint32 max_lemma_size,
                  uint32 reclaim_ratio);
 
@@ -220,6 +226,11 @@ class UserDict : public AtomDictBase {
 
   static const uint32 kUserDictPreAlloc = 32;
   static const uint32 kUserDictAverageNchar = 8;
+#ifdef ___SYNC_ENABLED___
+  // The sync API has no active consumer in the IME. Keep the queue bounded
+  // and deduplicated so it cannot grow without limit in the on-disk format.
+  static const uint32 kUserDictMaxSyncCount = 512;
+#endif
 
   enum UserDictState {
     // Keep in order
@@ -323,6 +334,10 @@ class UserDict : public AtomDictBase {
 
   bool validate(const char *file);
 
+  bool restore_backup(const char *file);
+
+  void free_memory();
+
   bool load(const char *file, LemmaIdType start_id);
 
   bool is_valid_state();
@@ -383,8 +398,8 @@ class UserDict : public AtomDictBase {
   void write_back_score(int fd);
   void write_back_offset(int fd);
   void write_back_lemma(int fd);
-  void write_back_all(int fd);
-  void write_back();
+  bool write_back_all(int fd);
+  bool write_back();
 
   struct UserDictScoreOffsetPair {
     int score;

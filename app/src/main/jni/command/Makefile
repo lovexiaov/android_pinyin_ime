@@ -1,7 +1,7 @@
 CC=gcc
 CFLAGS= -g -Wall -std=c99
 CPP=g++
-CPPFLAGS= -g3 -Wall -lpthread
+CPPFLAGS= -g3 -Wall -lpthread -D___BUILD_MODEL___
 
 PINYINIME_DICTBUILDER=pinyinime_dictbuilder
 

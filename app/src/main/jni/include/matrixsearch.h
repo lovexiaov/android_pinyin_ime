@@ -250,6 +250,8 @@ class MatrixSearch {
 
   void free_resource();
 
+  void configure_user_dict();
+
   // Reset the search space totally.
   bool reset_search0();
 
@@ -385,6 +387,9 @@ class MatrixSearch {
   void close();
 
   void flush_cache();
+
+  // Erase all learned user words/frequencies and recreate an empty snapshot.
+  bool clear_user_dict();
 
   void set_xi_an_switch(bool xi_an_enabled);
 

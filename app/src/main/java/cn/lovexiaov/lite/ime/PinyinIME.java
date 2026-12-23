@@ -202,6 +202,19 @@ public class PinyinIME extends InputMethodService {
   private DeleteUndoState mLastCleared;
   private long mLastClearedTime;
 
+  private static final long USER_DICT_FLUSH_INTERVAL_MS = 30000L;
+  private Handler mUserDictFlushHandler;
+  private long mLastUserDictFlushTime;
+
+  private final Runnable mUserDictFlushTask = new Runnable() {
+    @Override public void run() {
+      flushUserDictionary(true);
+      if (null != mUserDictFlushHandler) {
+        mUserDictFlushHandler.postDelayed(this, USER_DICT_FLUSH_INTERVAL_MS);
+      }
+    }
+  };
+
   /**
    * The current IME status.
    *
@@ -249,6 +262,7 @@ public class PinyinIME extends InputMethodService {
 
     mInputModeSwitcher = new InputModeSwitcher(this);
     mChoiceNotifier = new ChoiceNotifier(this);
+    mUserDictFlushHandler = new Handler();
     mGestureListenerSkb = new OnGestureListener(false);
     mGestureListenerCandidates = new OnGestureListener(true);
     mGestureDetectorSkb = new GestureDetector(this, mGestureListenerSkb);
@@ -264,6 +278,11 @@ public class PinyinIME extends InputMethodService {
     if (null != mClipboardHistory) {
       mClipboardHistory.stopListening();
     }
+    if (null != mUserDictFlushHandler) {
+      mUserDictFlushHandler.removeCallbacks(mUserDictFlushTask);
+      mUserDictFlushHandler = null;
+    }
+    flushUserDictionary(true);
     dismissToolPanel();
     hideHintBanner();
     if (mDecoderServiceBound) {
@@ -923,6 +942,10 @@ public class PinyinIME extends InputMethodService {
       // If choice_id >=0, select the candidate, and get the new candidate
       // list.
       mDecInfo.chooseDecodingCandidate(candId);
+      if (candId >= 0) {
+        // Selecting a candidate may update the learned user dictionary.
+        flushUserDictionary(false);
+      }
     } else {
       // Choose a prediction item.
       mDecInfo.choosePredictChoice(candId);
@@ -1358,6 +1381,7 @@ public class PinyinIME extends InputMethodService {
       mSkbContainer.updateInputMode();
     }
     syncEnglishSentenceCase();
+    scheduleUserDictionaryFlush();
     resetToIdleState(false);
     updateCandidatesVisibility();
     if (null != mClipboardHistory) {
@@ -1366,10 +1390,37 @@ public class PinyinIME extends InputMethodService {
     }
   }
 
+  /** Forces an immediate flush; safe to call even if the decoder is absent. */
+  private void flushUserDictionary(boolean force) {
+    if (null == mDecInfo || null == mDecInfo.mIPinyinDecoderService) return;
+    long now = SystemClock.uptimeMillis();
+    if (!force && now - mLastUserDictFlushTime < USER_DICT_FLUSH_INTERVAL_MS) return;
+    try {
+      mDecInfo.mIPinyinDecoderService.imFlushCache();
+      mLastUserDictFlushTime = now;
+    } catch (RemoteException e) {
+      Log.w(TAG, "Unable to flush user dictionary", e);
+    }
+  }
+
+  private void scheduleUserDictionaryFlush() {
+    if (null == mUserDictFlushHandler) mUserDictFlushHandler = new Handler();
+    mUserDictFlushHandler.removeCallbacks(mUserDictFlushTask);
+    mUserDictFlushHandler.postDelayed(mUserDictFlushTask, USER_DICT_FLUSH_INTERVAL_MS);
+  }
+
+  private void cancelUserDictionaryFlush() {
+    if (null != mUserDictFlushHandler) {
+      mUserDictFlushHandler.removeCallbacks(mUserDictFlushTask);
+    }
+  }
+
   @Override public void onFinishInputView(boolean finishingInput) {
     if (mEnvironment.needDebug()) {
       Log.d(TAG, "onFinishInputView.");
     }
+    cancelUserDictionaryFlush();
+    flushUserDictionary(true);
     mLastCleared = null;
     dismissToolPanel();
     hideHintBanner();
@@ -1382,6 +1433,8 @@ public class PinyinIME extends InputMethodService {
     if (mEnvironment.needDebug()) {
       Log.d(TAG, "onFinishInput.");
     }
+    cancelUserDictionaryFlush();
+    flushUserDictionary(true);
     mLastCleared = null;
     dismissToolPanel();
     hideHintBanner();

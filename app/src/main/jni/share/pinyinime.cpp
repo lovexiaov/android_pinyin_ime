@@ -77,6 +77,12 @@ extern "C" {
       matrix_search->flush_cache();
   }
 
+  bool im_clear_user_dict() {
+    if (NULL == matrix_search)
+      return false;
+    return matrix_search->clear_user_dict();
+  }
+
   void im_set_fuzzy_mask(int mask) {
     SpellingParser::set_fuzzy_mask(mask);
   }

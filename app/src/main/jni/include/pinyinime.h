@@ -75,6 +75,14 @@ extern "C" {
   void im_flush_cache();
 
   /**
+   * Clear all learned user dictionary words and frequencies, persist an empty
+   * user dictionary, and reset the current decoding search.
+   *
+   * @return true if the user dictionary was cleared and reloaded.
+   */
+  bool im_clear_user_dict();
+
+  /**
    * Set the mask of enabled fuzzy Pinyin pairs. See SpellingParser for the
    * bit definitions. The mask is process wide and survives decoder restarts.
    */

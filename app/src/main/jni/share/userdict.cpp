@@ -31,6 +31,7 @@
 #include <time.h>
 #include <pthread.h>
 #include <math.h>
+#include <errno.h>
 
 namespace ime_pinyin {
 
@@ -58,6 +59,110 @@ static struct timeval _tv_start_, _tv_end_;
 // XXX File load and write are thread-safe by g_mutex_
 static pthread_mutex_t g_mutex_ = PTHREAD_MUTEX_INITIALIZER;
 static struct timeval g_last_update_ = {0, 0};
+
+namespace {
+
+// Refuse to allocate huge buffers for corrupt files. The real dictionary is
+// capped well below this by MatrixSearch's set_limit() call.
+static const uint64 kMaxUserDictFileSize = 64ULL * 1024 * 1024;
+static const uint32 kUserDictMaxLemmaCount =
+    kUserDictIdEnd - kUserDictIdStart + 1;
+
+char* make_side_path(const char* file, const char* suffix) {
+  if (NULL == file || NULL == suffix)
+    return NULL;
+  size_t len = strlen(file) + strlen(suffix) + 1;
+  char* result = static_cast<char*>(malloc(len));
+  if (NULL == result)
+    return NULL;
+  snprintf(result, len, "%s%s", file, suffix);
+  return result;
+}
+
+bool write_all(int fd, const void* buffer, size_t length) {
+  const char* data = static_cast<const char*>(buffer);
+  while (length > 0) {
+    ssize_t written = write(fd, data, length);
+    if (written < 0) {
+      if (errno == EINTR)
+        continue;
+      return false;
+    }
+    if (written == 0)
+      return false;
+    data += written;
+    length -= static_cast<size_t>(written);
+  }
+  return true;
+}
+
+bool pread_all(int fd, void* buffer, size_t length, off_t offset) {
+  char* data = static_cast<char*>(buffer);
+  while (length > 0) {
+    ssize_t got = pread(fd, data, length, offset);
+    if (got < 0) {
+      if (errno == EINTR)
+        continue;
+      return false;
+    }
+    if (got == 0)
+      return false;
+    data += got;
+    offset += got;
+    length -= static_cast<size_t>(got);
+  }
+  return true;
+}
+
+bool fsync_parent_dir(const char* file) {
+  if (NULL == file)
+    return false;
+  const char* slash = strrchr(file, '/');
+  char* dir = NULL;
+  if (NULL == slash) {
+    dir = strdup(".");
+  } else if (slash == file) {
+    dir = strdup("/");
+  } else {
+    size_t len = static_cast<size_t>(slash - file);
+    dir = static_cast<char*>(malloc(len + 1));
+    if (dir) {
+      memcpy(dir, file, len);
+      dir[len] = '\0';
+    }
+  }
+  if (NULL == dir)
+    return false;
+
+  int flags = O_RDONLY;
+#ifdef O_DIRECTORY
+  flags |= O_DIRECTORY;
+#endif
+  int fd = open(dir, flags);
+  free(dir);
+  if (fd < 0)
+    return false;
+  bool ok = (fsync(fd) == 0);
+  close(fd);
+  return ok;
+}
+
+bool record_is_valid(int fd, uint64 lemma_size, uint32 raw_offset) {
+  static const uint32 kOffsetMask = ~(1u << 31);
+  uint32 offset = raw_offset & kOffsetMask;
+  if (offset >= lemma_size || (offset & 1) != 0)
+    return false;
+  uint8 header[2];
+  if (!pread_all(fd, header, sizeof(header), 4 + static_cast<off_t>(offset)))
+    return false;
+  uint8 nchar = header[1];
+  if (nchar == 0 || nchar > kMaxLemmaSize)
+    return false;
+  uint64 record_size = 2ULL + (static_cast<uint64>(nchar) << 2);
+  return static_cast<uint64>(offset) + record_size <= lemma_size;
+}
+
+}  // namespace
 
 inline uint32 UserDict::get_dict_file_size(UserDictInfo * info) {
   return (4 + info->lemma_size + (info->lemma_count << 3)
@@ -254,14 +359,25 @@ bool UserDict::load_dict(const char *file_name, LemmaIdType start_id,
 #ifdef ___DEBUG_PERF___
   DEBUG_PERF_BEGIN;
 #endif
+  if (NULL == file_name)
+    return false;
+
   dict_file_ = strdup(file_name);
   if (!dict_file_)
     return false;
 
   start_id_ = start_id;
 
-  if (false == validate(file_name) && false == reset(file_name)) {
-    goto error;
+  if (false == validate(file_name)) {
+    bool recovered = false;
+    char* backup = make_side_path(file_name, ".bak");
+    if (NULL != backup && validate(backup)) {
+      recovered = restore_backup(file_name);
+    }
+    free(backup);
+    if (!recovered && false == reset(file_name)) {
+      goto error;
+    }
   }
   if (false == load(file_name, start_id)) {
     goto error;
@@ -277,32 +393,14 @@ bool UserDict::load_dict(const char *file_name, LemmaIdType start_id,
 #endif
   return true;
  error:
+  free_memory();
   free((void*)dict_file_);
+  dict_file_ = NULL;
   start_id_ = 0;
   return false;
 }
 
-bool UserDict::close_dict() {
-  if (state_ == USER_DICT_NONE)
-    return true;
-  if (state_ == USER_DICT_SYNC)
-    goto out;
-
-  // If dictionary is written back by others,
-  // we can not simply write back here
-  // To do a safe flush, we have to discard all newly added
-  // lemmas and try to reload dict file.
-  pthread_mutex_lock(&g_mutex_);
-  if (load_time_.tv_sec > g_last_update_.tv_sec ||
-    (load_time_.tv_sec == g_last_update_.tv_sec &&
-     load_time_.tv_usec > g_last_update_.tv_usec)) {
-    write_back();
-    gettimeofday(&g_last_update_, NULL);
-  }
-  pthread_mutex_unlock(&g_mutex_);
-
- out:
-  free((void*)dict_file_);
+void UserDict::free_memory() {
   free(lemmas_);
   free(offsets_);
   free(offsets_by_id_);
@@ -311,14 +409,14 @@ bool UserDict::close_dict() {
 #ifdef ___PREDICT_ENABLED___
   free(predicts_);
 #endif
-
-  version_ = 0;
-  dict_file_ = NULL;
-  lemmas_ = NULL;
 #ifdef ___SYNC_ENABLED___
+  free(syncs_);
   syncs_ = NULL;
   sync_count_size_ = 0;
 #endif
+
+  version_ = 0;
+  lemmas_ = NULL;
   offsets_ = NULL;
   offsets_by_id_ = NULL;
   scores_ = NULL;
@@ -331,7 +429,32 @@ bool UserDict::close_dict() {
   lemma_count_left_ = 0;
   lemma_size_left_ = 0;
   state_ = USER_DICT_NONE;
+}
 
+bool UserDict::close_dict() {
+  if (state_ == USER_DICT_NONE)
+    return true;
+  if (state_ != USER_DICT_SYNC) {
+    // If dictionary is written back by others,
+    // we can not simply write back here
+    // To do a safe flush, we have to discard all newly added
+    // lemmas and try to reload dict file.
+    pthread_mutex_lock(&g_mutex_);
+    if (load_time_.tv_sec > g_last_update_.tv_sec ||
+      (load_time_.tv_sec == g_last_update_.tv_sec &&
+       load_time_.tv_usec >= g_last_update_.tv_usec)) {
+      if (write_back()) {
+        gettimeofday(&g_last_update_, NULL);
+        load_time_ = g_last_update_;
+      }
+    }
+    pthread_mutex_unlock(&g_mutex_);
+  }
+
+  free_memory();
+  free((void*)dict_file_);
+  dict_file_ = NULL;
+  start_id_ = 0;
   return true;
 }
 
@@ -950,6 +1073,8 @@ bool UserDict::remove_lemma_by_offset_index(int offset_index) {
   if (off == -1) {
     return false;
   }
+  if (offsets_[off] & kUserDictOffsetFlagRemove)
+    return false;
 
   uint32 offset = offsets_[off];
   uint32 nchar = get_lemma_nchar(offset);
@@ -964,6 +1089,10 @@ bool UserDict::remove_lemma_by_offset_index(int offset_index) {
 #ifdef ___PREDICT_ENABLED___
   remove_lemma_from_predict_list(offset);
 #endif
+  int freq = extract_score_freq(scores_[off]);
+  dict_info_.total_nfreq -= freq;
+  if (dict_info_.total_nfreq < 0)
+    dict_info_.total_nfreq = 0;
   dict_info_.free_count++;
   dict_info_.free_size += (2 + (nchar << 2));
 
@@ -1002,90 +1131,224 @@ void UserDict::flush_cache() {
   return;
 }
 
-bool UserDict::reset(const char *file) {
-  FILE *fp = fopen(file, "w+");
-  if (!fp) {
-    return false;
+void UserDict::flush_to_disk() {
+  if (state_ == USER_DICT_NONE || state_ == USER_DICT_SYNC)
+    return;
+  pthread_mutex_lock(&g_mutex_);
+  if (state_ != USER_DICT_NONE && state_ != USER_DICT_SYNC) {
+    if (write_back()) {
+      gettimeofday(&g_last_update_, NULL);
+      load_time_ = g_last_update_;
+    }
   }
+  pthread_mutex_unlock(&g_mutex_);
+}
+
+bool UserDict::clear_dict() {
+  if (NULL == dict_file_)
+    return false;
+  LemmaIdType saved_start_id = start_id_;
+  char* backup = make_side_path(dict_file_, ".bak");
+
+  pthread_mutex_lock(&g_mutex_);
+  bool ok = reset(dict_file_);
+  if (ok) {
+    if (NULL != backup)
+      unlink(backup);
+    free_memory();
+  }
+  pthread_mutex_unlock(&g_mutex_);
+  free(backup);
+
+  if (!ok)
+    return false;
+  // The empty snapshot carries zero limits; load() replaces the in-memory
+  // state and then MatrixSearch / Sync reapply their limits.
+  if (!load(dict_file_, saved_start_id))
+    return false;
+  start_id_ = saved_start_id;
+  gettimeofday(&load_time_, NULL);
+#ifdef ___CACHE_ENABLED___
+  cache_init();
+#endif
+  return true;
+}
+
+bool UserDict::reset(const char *file) {
+  if (NULL == file)
+    return false;
+  char* tmp = make_side_path(file, ".tmp");
+  if (NULL == tmp)
+    return false;
+
   uint32 version = kUserDictVersion;
-  size_t wred = fwrite(&version, 1, 4, fp);
   UserDictInfo info;
   memset(&info, 0, sizeof(info));
   // By default, no limitation for lemma count and size
   // thereby, reclaim_ratio is never used
-  wred += fwrite(&info, 1, sizeof(info), fp);
-  if (wred != sizeof(info) + sizeof(version)) {
-    fclose(fp);
-    unlink(file);
+  int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  bool ok = (fd >= 0);
+  if (ok) ok = write_all(fd, &version, sizeof(version));
+  if (ok) ok = write_all(fd, &info, sizeof(info));
+  if (ok) ok = (fsync(fd) == 0);
+  if (fd >= 0 && close(fd) != 0) ok = false;
+  if (ok) {
+    ok = (rename(tmp, file) == 0);
+  }
+  if (!ok) {
+    unlink(tmp);
+  } else {
+    fsync_parent_dir(file);
+  }
+  free(tmp);
+  return ok;
+}
+
+bool UserDict::restore_backup(const char *file) {
+  if (NULL == file)
+    return false;
+  char* backup = make_side_path(file, ".bak");
+  char* tmp = make_side_path(file, ".tmp");
+  if (NULL == backup || NULL == tmp) {
+    free(backup);
+    free(tmp);
     return false;
   }
-  fclose(fp);
-  return true;
+
+  int in = open(backup, O_RDONLY);
+  int out = -1;
+  bool ok = (in >= 0);
+  if (ok) {
+    out = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    ok = (out >= 0);
+  }
+  char buffer[8192];
+  while (ok) {
+    ssize_t got = read(in, buffer, sizeof(buffer));
+    if (got < 0) {
+      if (errno == EINTR)
+        continue;
+      ok = false;
+      break;
+    }
+    if (got == 0)
+      break;
+    if (!write_all(out, buffer, static_cast<size_t>(got))) {
+      ok = false;
+      break;
+    }
+  }
+  if (ok) ok = (fsync(out) == 0);
+  if (out >= 0 && close(out) != 0) ok = false;
+  if (in >= 0) close(in);
+  if (ok) ok = (rename(tmp, file) == 0);
+  if (!ok) {
+    unlink(tmp);
+  } else {
+    fsync_parent_dir(file);
+  }
+  free(backup);
+  free(tmp);
+  return ok;
 }
 
 bool UserDict::validate(const char *file) {
-  // b is ignored in POSIX compatible os including Linux
-  // while b is important flag for Windows to specify binary mode
-  FILE *fp = fopen(file, "rb");
-  if (!fp) {
+  if (NULL == file)
+    return false;
+  int fd = open(file, O_RDONLY);
+  if (fd < 0)
+    return false;
+
+  struct stat st;
+  if (fstat(fd, &st) != 0 || st.st_size < 0) {
+    close(fd);
+    return false;
+  }
+  uint64 size = static_cast<uint64>(st.st_size);
+  if (size < 4 + sizeof(UserDictInfo) || size > kMaxUserDictFileSize) {
+    close(fd);
     return false;
   }
 
-  size_t size;
-  size_t readed;
   uint32 version;
   UserDictInfo dict_info;
-
-  // validate
-  int err = fseek(fp, 0, SEEK_END);
-  if (err) {
-    goto error;
+  if (!pread_all(fd, &version, sizeof(version), 0) ||
+      version != kUserDictVersion ||
+      !pread_all(fd, &dict_info, sizeof(dict_info),
+                 static_cast<off_t>(size - sizeof(dict_info)))) {
+    close(fd);
+    return false;
   }
 
-  size = ftell(fp);
-  if (size < 4 + sizeof(dict_info)) {
-    goto error;
+  bool basic_ok =
+      dict_info.lemma_count <= kUserDictMaxLemmaCount &&
+      dict_info.free_count <= dict_info.lemma_count &&
+      dict_info.free_size <= dict_info.lemma_size &&
+      dict_info.sync_count <= kUserDictMaxLemmaCount &&
+      dict_info.total_nfreq >= 0;
+  if (!basic_ok) {
+    close(fd);
+    return false;
   }
 
-  err = fseek(fp, 0, SEEK_SET);
-  if (err) {
-    goto error;
+  uint64 expected = 4ULL + dict_info.lemma_size;
+  expected += static_cast<uint64>(dict_info.lemma_count) << 3;
+#ifdef ___PREDICT_ENABLED___
+  expected += static_cast<uint64>(dict_info.lemma_count) << 2;
+#endif
+#ifdef ___SYNC_ENABLED___
+  expected += static_cast<uint64>(dict_info.sync_count) << 2;
+#endif
+  expected += sizeof(dict_info);
+  if (expected != size) {
+    close(fd);
+    return false;
   }
 
-  readed = fread(&version, 1, sizeof(version), fp);
-  if (readed < sizeof(version)) {
-    goto error;
-  }
-  if (version != kUserDictVersion) {
-    goto error;
-  }
+  uint64 offsets_pos = 4ULL + dict_info.lemma_size;
+  uint64 predicts_pos = offsets_pos + (static_cast<uint64>(dict_info.lemma_count) << 2);
+  uint64 scores_pos = predicts_pos;
+#ifdef ___PREDICT_ENABLED___
+  scores_pos += static_cast<uint64>(dict_info.lemma_count) << 2;
+#endif
+  uint64 syncs_pos = scores_pos + (static_cast<uint64>(dict_info.lemma_count) << 2);
 
-  err = fseek(fp, -1 * sizeof(dict_info), SEEK_END);
-  if (err) {
-    goto error;
+  bool ok = true;
+  for (uint32 i = 0; ok && i < dict_info.lemma_count; i++) {
+    uint32 offset;
+    if (!pread_all(fd, &offset, sizeof(offset),
+                   static_cast<off_t>(offsets_pos + (i << 2))) ||
+        !record_is_valid(fd, dict_info.lemma_size, offset)) {
+      ok = false;
+    }
   }
-
-  readed = fread(&dict_info, 1, sizeof(dict_info), fp);
-  if (readed != sizeof(dict_info)) {
-    goto error;
+#ifdef ___PREDICT_ENABLED___
+  for (uint32 i = 0; ok && i < dict_info.lemma_count; i++) {
+    uint32 offset;
+    if (!pread_all(fd, &offset, sizeof(offset),
+                   static_cast<off_t>(predicts_pos + (i << 2))) ||
+        !record_is_valid(fd, dict_info.lemma_size, offset)) {
+      ok = false;
+    }
   }
-
-  if (size != get_dict_file_size(&dict_info)) {
-    goto error;
+#endif
+#ifdef ___SYNC_ENABLED___
+  for (uint32 i = 0; ok && i < dict_info.sync_count; i++) {
+    uint32 offset;
+    if (!pread_all(fd, &offset, sizeof(offset),
+                   static_cast<off_t>(syncs_pos + (i << 2))) ||
+        !record_is_valid(fd, dict_info.lemma_size, offset)) {
+      ok = false;
+    }
   }
+#endif
 
-  fclose(fp);
-  return true;
-
- error:
-  fclose(fp);
-  return false;
+  close(fd);
+  return ok;
 }
 
 bool UserDict::load(const char *file, LemmaIdType start_id) {
-  if (0 != pthread_mutex_trylock(&g_mutex_)) {
-    return false;
-  }
+  pthread_mutex_lock(&g_mutex_);
   // b is ignored in POSIX compatible os including Linux
   // while b is important flag for Windows to specify binary mode
   FILE *fp = fopen(file, "rb");
@@ -1234,40 +1497,54 @@ bool UserDict::load(const char *file, LemmaIdType start_id) {
   return false;
 }
 
-void UserDict::write_back() {
-  // XXX write back is only allowed from close_dict due to thread-safe sake
+bool UserDict::write_back() {
+  // Caller must hold g_mutex_.
   if (state_ == USER_DICT_NONE || state_ == USER_DICT_SYNC)
-    return;
-  int fd = open(dict_file_, O_WRONLY);
-  if (fd == -1)
-    return;
-  switch (state_) {
-    case USER_DICT_DEFRAGMENTED:
-      write_back_all(fd);
-      break;
-    case USER_DICT_LEMMA_DIRTY:
-      write_back_lemma(fd);
-      break;
-    case USER_DICT_OFFSET_DIRTY:
-      write_back_offset(fd);
-      break;
-    case USER_DICT_SCORE_DIRTY:
-      write_back_score(fd);
-      break;
-#ifdef ___SYNC_ENABLED___
-    case USER_DICT_SYNC_DIRTY:
-      write_back_sync(fd);
-      break;
-#endif
-    default:
-      break;
+    return true;
+  if (NULL == dict_file_)
+    return false;
+
+  char* tmp = make_side_path(dict_file_, ".tmp");
+  if (NULL == tmp)
+    return false;
+
+  int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  bool ok = (fd >= 0);
+  uint32 version = kUserDictVersion;
+  if (ok) ok = write_all(fd, &version, sizeof(version));
+  if (ok) ok = (lseek(fd, 4, SEEK_SET) == 4);
+  if (ok) ok = write_back_all(fd);
+  if (ok) ok = (fsync(fd) == 0);
+  if (fd >= 0 && close(fd) != 0) ok = false;
+  if (!ok) {
+    if (fd >= 0 || access(tmp, F_OK) == 0) unlink(tmp);
+    free(tmp);
+    return false;
   }
-  // It seems truncate is not need on Linux, Windows except Mac
-  // I am doing it here anyway for safety.
-  off_t cur = lseek(fd, 0, SEEK_CUR);
-  ftruncate(fd, cur);
-  close(fd);
+
+  // Keep one known-good previous snapshot. Rename is atomic on the same
+  // filesystem; if power is lost between the two renames, load_dict() finds
+  // the valid .bak file and restores it.
+  char* backup = make_side_path(dict_file_, ".bak");
+  bool backed_up = false;
+  if (NULL != backup && access(dict_file_, F_OK) == 0 &&
+      validate(dict_file_) && rename(dict_file_, backup) == 0) {
+    backed_up = true;
+  }
+  if (rename(tmp, dict_file_) != 0) {
+    if (backed_up) {
+      rename(backup, dict_file_);
+    }
+    unlink(tmp);
+    free(backup);
+    free(tmp);
+    return false;
+  }
+  free(backup);
+  free(tmp);
+  fsync_parent_dir(dict_file_);
   state_ = USER_DICT_SYNC;
+  return true;
 }
 
 #ifdef ___SYNC_ENABLED___
@@ -1339,23 +1616,29 @@ void UserDict::write_back_lemma(int fd) {
   write(fd, &dict_info_, sizeof(dict_info_));
 }
 
-void UserDict::write_back_all(int fd) {
-  // XXX lemma_size is handled differently in writeall
-  // and writelemma. I update lemma_size and lemma_count in different
-  // places for these two cases. Should fix it to make it consistent.
-  int err = lseek(fd, 4, SEEK_SET);
-  if (err == -1)
-    return;
-  write(fd, lemmas_, dict_info_.lemma_size);
-  write(fd, offsets_, dict_info_.lemma_count << 2);
+bool UserDict::write_back_all(int fd) {
+  if (lseek(fd, 4, SEEK_SET) != 4)
+    return false;
+  if (dict_info_.lemma_size > 0 &&
+      !write_all(fd, lemmas_, dict_info_.lemma_size))
+    return false;
+  if (dict_info_.lemma_count > 0 &&
+      !write_all(fd, offsets_, dict_info_.lemma_count << 2))
+    return false;
 #ifdef ___PREDICT_ENABLED___
-  write(fd, predicts_, dict_info_.lemma_count << 2);
+  if (dict_info_.lemma_count > 0 &&
+      !write_all(fd, predicts_, dict_info_.lemma_count << 2))
+    return false;
 #endif
-  write(fd, scores_, dict_info_.lemma_count << 2);
+  if (dict_info_.lemma_count > 0 &&
+      !write_all(fd, scores_, dict_info_.lemma_count << 2))
+    return false;
 #ifdef ___SYNC_ENABLED___
-  write(fd, syncs_, dict_info_.sync_count << 2);
+  if (dict_info_.sync_count > 0 &&
+      !write_all(fd, syncs_, dict_info_.sync_count << 2))
+    return false;
 #endif
-  write(fd, &dict_info_, sizeof(dict_info_));
+  return write_all(fd, &dict_info_, sizeof(dict_info_));
 }
 
 #ifdef ___CACHE_ENABLED___
@@ -1517,8 +1800,8 @@ void UserDict::defragment(void) {
   size_t first_inuse = 0;
   while (first_freed < dict_info_.lemma_count) {
     // Find first freed offset
-    while ((offsets_[first_freed] & kUserDictOffsetFlagRemove) == 0 &&
-            first_freed < dict_info_.lemma_count) {
+    while (first_freed < dict_info_.lemma_count &&
+           (offsets_[first_freed] & kUserDictOffsetFlagRemove) == 0) {
       first_freed++;
     }
     if (first_freed < dict_info_.lemma_count) {
@@ -1530,8 +1813,8 @@ void UserDict::defragment(void) {
     }
     // Find first inuse offse after first_freed
     first_inuse = first_freed + 1;
-    while ((offsets_[first_inuse] & kUserDictOffsetFlagRemove) &&
-           (first_inuse < dict_info_.lemma_count)) {
+    while (first_inuse < dict_info_.lemma_count &&
+           (offsets_[first_inuse] & kUserDictOffsetFlagRemove)) {
       // Save REMOVE flag to lemma flag
       int off = offsets_[first_inuse];
       set_lemma_flag(off, kUserDictLemmaFlagRemove);
@@ -1561,16 +1844,16 @@ void UserDict::defragment(void) {
   first_inuse = 0;
   while (first_freed < dict_info_.lemma_count) {
     // Find first freed offset
-    while ((predicts_[first_freed] & kUserDictOffsetFlagRemove) == 0 &&
-            first_freed < dict_info_.lemma_count) {
+    while (first_freed < dict_info_.lemma_count &&
+           (predicts_[first_freed] & kUserDictOffsetFlagRemove) == 0) {
       first_freed++;
     }
     if (first_freed >= dict_info_.lemma_count)
       break;
     // Find first inuse offse after first_freed
     first_inuse = first_freed + 1;
-    while ((predicts_[first_inuse] & kUserDictOffsetFlagRemove)
-           && (first_inuse < dict_info_.lemma_count)) {
+    while (first_inuse < dict_info_.lemma_count &&
+           (predicts_[first_inuse] & kUserDictOffsetFlagRemove)) {
       first_inuse++;
     }
     if (first_inuse >= dict_info_.lemma_count) {
@@ -1584,13 +1867,13 @@ void UserDict::defragment(void) {
     first_freed++;
   }
 #endif
+  int total_size = dict_info_.lemma_size + lemma_size_left_;
+  int total_count = dict_info_.lemma_count + lemma_count_left_;
   dict_info_.lemma_count = first_freed;
   // Fixup lemmas_
   size_t begin = 0;
   size_t end = 0;
   size_t dst = 0;
-  int total_size = dict_info_.lemma_size + lemma_size_left_;
-  int total_count = dict_info_.lemma_count + lemma_count_left_;
   size_t real_size = total_size - lemma_size_left_;
   while (dst < real_size) {
     unsigned char flag = get_lemma_flag(dst);
@@ -1956,20 +2239,27 @@ void UserDict::reclaim() {
   if (is_valid_state() == false)
     return;
 
-  switch (dict_info_.reclaim_ratio) {
-    case 0:
-      return;
-    case 100:
-      // TODO: CLEAR to be implemented
-      assert(false);
-      return;
-    default:
-      break;
-  }
+  if (dict_info_.reclaim_ratio == 0)
+    return;
+  if (dict_info_.reclaim_ratio > 100)
+    dict_info_.reclaim_ratio = 100;
 
-  // XXX Reclaim is only based on count, not size
+  // Only count live lemmas; entries marked removed stay in the sorted id
+  // array until defragment().
+  uint32 active_count = 0;
+  for (uint32 i = 0; i < dict_info_.lemma_count; i++) {
+    if ((offsets_[i] & kUserDictOffsetFlagRemove) == 0)
+      active_count++;
+  }
+  if (active_count == 0)
+    return;
+
   uint32 count = dict_info_.lemma_count;
-  int rc = count * dict_info_.reclaim_ratio / 100;
+  uint32 rc = count * dict_info_.reclaim_ratio / 100;
+  if (rc == 0)
+    rc = 1;
+  if (rc > active_count)
+    rc = active_count;
 
   UserDictScoreOffsetPair * score_offset_pairs = NULL;
   score_offset_pairs = (UserDictScoreOffsetPair *)malloc(
@@ -1978,16 +2268,27 @@ void UserDict::reclaim() {
     return;
   }
 
-  for (int i = 0; i < rc; i++) {
-    int s = scores_[i];
-    score_offset_pairs[i].score = s;
-    score_offset_pairs[i].offset_index = i;
+  uint32 found = 0;
+  uint32 i = 0;
+  for (; i < dict_info_.lemma_count && found < rc; i++) {
+    if (offsets_[i] & kUserDictOffsetFlagRemove)
+      continue;
+    score_offset_pairs[found].score = scores_[i];
+    score_offset_pairs[found].offset_index = i;
+    found++;
+  }
+  rc = found;
+  if (rc == 0) {
+    free(score_offset_pairs);
+    return;
   }
 
-  for (int i = (rc + 1) / 2; i >= 0; i--)
-    shift_down(score_offset_pairs, i, rc);
+  for (int j = (rc + 1) / 2; j >= 0; j--)
+    shift_down(score_offset_pairs, j, rc);
 
-  for (uint32 i = rc; i < dict_info_.lemma_count; i++) {
+  for (; i < dict_info_.lemma_count; i++) {
+    if (offsets_[i] & kUserDictOffsetFlagRemove)
+      continue;
     int s = scores_[i];
     if (s < score_offset_pairs[0].score) {
       score_offset_pairs[0].score = s;
@@ -1996,7 +2297,7 @@ void UserDict::reclaim() {
     }
   }
 
-  for (int i = 0; i < rc; i++) {
+  for (uint32 i = 0; i < rc; i++) {
     int off = score_offset_pairs[i].offset_index;
     remove_lemma_by_offset_index(off);
   }
@@ -2059,9 +2360,15 @@ LemmaIdType UserDict::_put_lemma(char16 lemma_str[], uint16 splids[],
     return 0;
   int32 off = locate_in_offsets(lemma_str, splids, lemma_len);
   if (off != -1) {
-    int delta_score = count - scores_[off];
-    dict_info_.total_nfreq += delta_score;
-    scores_[off] = build_score(lmt, count);
+    int old_freq = extract_score_freq(scores_[off]);
+    int delta = count;
+    if (old_freq + delta > kUserDictMaxFrequency) {
+      delta = kUserDictMaxFrequency - old_freq;
+    }
+    if (delta < 0) delta = 0;
+    int new_freq = old_freq + delta;
+    dict_info_.total_nfreq += delta;
+    scores_[off] = build_score(lmt, new_freq);
     if (state_ < USER_DICT_SCORE_DIRTY)
       state_ = USER_DICT_SCORE_DIRTY;
 #ifdef ___DEBUG_PERF___
@@ -2070,23 +2377,34 @@ LemmaIdType UserDict::_put_lemma(char16 lemma_str[], uint16 splids[],
 #endif
     return ids_[off];
   } else {
-    if ((dict_info_.limit_lemma_count > 0 &&
-        dict_info_.lemma_count >= dict_info_.limit_lemma_count)
-        || (dict_info_.limit_lemma_size > 0 &&
-            dict_info_.lemma_size + (2 + (lemma_len << 2))
-            > dict_info_.limit_lemma_size)) {
-      // XXX Don't defragment here, it's too time-consuming.
-      return 0;
+    uint32 new_lemma_size = 2 + (static_cast<uint32>(lemma_len) << 2);
+    bool count_full = dict_info_.limit_lemma_count > 0 &&
+        dict_info_.lemma_count >= dict_info_.limit_lemma_count;
+    bool size_full = dict_info_.limit_lemma_size > 0 &&
+        dict_info_.lemma_size + new_lemma_size > dict_info_.limit_lemma_size;
+    if (count_full || size_full) {
+      reclaim();
+      defragment();
+      flush_to_disk();
+      count_full = dict_info_.limit_lemma_count > 0 &&
+          dict_info_.lemma_count >= dict_info_.limit_lemma_count;
+      size_full = dict_info_.limit_lemma_size > 0 &&
+          dict_info_.lemma_size + new_lemma_size > dict_info_.limit_lemma_size;
+      if (count_full || size_full) {
+        return 0;
+      }
     }
     int flushed = 0;
     if (lemma_count_left_ == 0 ||
-        lemma_size_left_ < (size_t)(2 + (lemma_len << 2))) {
+        lemma_size_left_ < static_cast<size_t>(new_lemma_size)) {
 
       // XXX When there is no space for new lemma, we flush to disk
       // flush_cache() may be called by upper user
       // and better place shoule be found instead of here
       flush_cache();
       flushed = 1;
+      if (state_ == USER_DICT_NONE)
+        return 0;
       // Or simply return and do nothing
       // return 0;
     }
@@ -2107,15 +2425,29 @@ LemmaIdType UserDict::_put_lemma(char16 lemma_str[], uint16 splids[],
 
 #ifdef ___SYNC_ENABLED___
 void UserDict::queue_lemma_for_sync(LemmaIdType id) {
+  if (!syncs_ || id < start_id_)
+    return;
+  uint32 offset = offsets_by_id_[id - start_id_] & kUserDictOffsetMask;
+  for (uint32 i = 0; i < dict_info_.sync_count; i++) {
+    if ((syncs_[i] & kUserDictOffsetMask) == offset)
+      return;
+  }
+  while (dict_info_.sync_count >= kUserDictMaxSyncCount) {
+    memmove(syncs_, syncs_ + 1,
+            (dict_info_.sync_count - 1) << 2);
+    dict_info_.sync_count--;
+    if (state_ < USER_DICT_SYNC_DIRTY)
+      state_ = USER_DICT_SYNC_DIRTY;
+  }
   if (dict_info_.sync_count < sync_count_size_) {
-    syncs_[dict_info_.sync_count++] = offsets_by_id_[id - start_id_];
+    syncs_[dict_info_.sync_count++] = offset;
   } else {
     uint32 * syncs = (uint32*)realloc(
         syncs_, (sync_count_size_ + kUserDictPreAlloc) << 2);
     if (syncs) {
       sync_count_size_ += kUserDictPreAlloc;
       syncs_ = syncs;
-      syncs_[dict_info_.sync_count++] = offsets_by_id_[id - start_id_];
+      syncs_[dict_info_.sync_count++] = offset;
     }
   }
 }

@@ -18,7 +18,6 @@ package cn.lovexiaov.lite.ime;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.text.TextUtils;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -51,7 +50,12 @@ public class PhraseStore {
   private final ArrayList<String> mPhrases = new ArrayList<String>();
 
   private PhraseStore(Context context) {
-    mPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    this(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE));
+  }
+
+  /** Visible for tests. */
+  PhraseStore(SharedPreferences prefs) {
+    mPrefs = prefs;
     load();
   }
 
@@ -83,6 +87,9 @@ public class PhraseStore {
     if (index < 0 || index >= mPhrases.size()) return false;
     String value = normalize(text);
     if (null == value) return false;
+    // Editing a phrase without changing its text must be a no-op. Removing it
+    // first and then setting the same index would overwrite the next phrase.
+    if (value.equals(mPhrases.get(index))) return true;
     for (int i = mPhrases.size() - 1; i >= 0; i--) {
       if (i == index) continue;
       if (value.equals(mPhrases.get(i))) {
@@ -110,7 +117,7 @@ public class PhraseStore {
   private static String normalize(String text) {
     if (null == text) return null;
     String value = text.trim();
-    if (TextUtils.isEmpty(value)) return null;
+    if (value.length() == 0) return null;
     if (value.length() > MAX_PHRASE_LENGTH) {
       value = value.substring(0, MAX_PHRASE_LENGTH);
     }
@@ -119,7 +126,7 @@ public class PhraseStore {
 
   private void load() {
     String raw = mPrefs.getString(KEY_PHRASES, null);
-    if (TextUtils.isEmpty(raw)) return;
+    if (null == raw || raw.length() == 0) return;
     try {
       JSONArray array = new JSONArray(raw);
       for (int i = 0; i < array.length() && mPhrases.size() < MAX_PHRASES; i++) {

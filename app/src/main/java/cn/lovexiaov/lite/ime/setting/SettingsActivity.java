@@ -32,6 +32,7 @@ import android.preference.PreferenceActivity;
 import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 import android.util.Log;
+import android.widget.Toast;
 
 import cn.lovexiaov.lite.ime.ClipboardHistoryManager;
 import cn.lovexiaov.lite.ime.IPinyinDecoderService;
@@ -177,11 +178,16 @@ public class SettingsActivity extends PreferenceActivity
     final ServiceConnection connection = new ServiceConnection() {
       @Override public void onServiceConnected(ComponentName name, IBinder service) {
         IPinyinDecoderService decoder = IPinyinDecoderService.Stub.asInterface(service);
+        boolean cleared = false;
         try {
-          if (null != decoder) decoder.clearUserDict();
+          if (null != decoder) cleared = decoder.clearUserDict();
         } catch (RemoteException e) {
           Log.w(TAG, "Unable to clear user dictionary", e);
         }
+        Toast.makeText(SettingsActivity.this,
+            cleared ? R.string.setting_clear_learning_done
+                    : R.string.setting_clear_learning_failed,
+            Toast.LENGTH_SHORT).show();
         try {
           unbindService(this);
         } catch (IllegalArgumentException e) {

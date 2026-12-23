@@ -75,6 +75,8 @@ public class PinyinDecoderService extends Service {
 
   native static boolean nativeImFlushCache();
 
+  native static boolean nativeImClearUserDict();
+
   native static int nativeImGetPredictsNum(String fixedStr);
 
   native static String nativeImGetPredictItem(int predictNo);
@@ -390,23 +392,13 @@ public class PinyinDecoderService extends Service {
       return nativeSyncGetCapacity();
     }
 
-    public void clearUserDict() {
-      java.io.File file = getFileStreamPath("usr_dict.dat");
-      if (sNativeLoaded) {
-        // Closing writes the in-memory user dictionary back to disk, so the
-        // file has to be deleted after closing and before re-opening.
-        nativeImCloseDecoder();
-        inited = false;
-        if (file.exists()) {
-          //noinspection ResultOfMethodCallIgnored
-          file.delete();
-        }
-        initPinyinEngine();
-        applyFuzzyMaskFromPrefs(PinyinDecoderService.this);
-      } else if (file.exists()) {
-        //noinspection ResultOfMethodCallIgnored
-        file.delete();
+    public boolean clearUserDict() {
+      if (!sNativeLoaded) return false;
+      boolean cleared = nativeImClearUserDict();
+      if (!cleared) {
+        Log.w("PinyinDecoderService", "Native user dictionary clear failed");
       }
+      return cleared;
     }
   };
 

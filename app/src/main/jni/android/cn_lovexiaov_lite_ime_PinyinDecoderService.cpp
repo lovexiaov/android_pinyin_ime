@@ -219,6 +219,10 @@ JNIEXPORT jboolean JNICALL nativeImFlushCache(JNIEnv *env, jclass clazz) {
   return JNI_TRUE;
 }
 
+JNIEXPORT jboolean JNICALL nativeImClearUserDict(JNIEnv *env, jclass clazz) {
+  return im_clear_user_dict() ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jint JNICALL nativeImGetPredictsNum(JNIEnv *env, jclass clazz,
                                               jstring fixed_str) {
   char16 *fixed_ptr_orig = (char16*)(*env).GetStringChars(fixed_str, NULL);
@@ -362,6 +366,8 @@ static JNINativeMethod gMethods[] = {
             (void*) nativeImCancelInput },
     { "nativeImFlushCache", "()Z",
             (void*) nativeImFlushCache },
+    { "nativeImClearUserDict", "()Z",
+            (void*) nativeImClearUserDict },
     /* <<----Functions for Pinyin-to-hanzi decoding end------------- */
 
     /* ------Functions for sync begin----------------------------->> */

@@ -101,6 +101,8 @@
     <string name="setting_clear_clipboard_message">确定清空全部剪贴板历史？</string>
     <string name="setting_clear_phrases_message">确定清空全部常用语？</string>
     <string name="setting_clear_learning_message">确定清空词库学习数据？之后选词会从默认词频重新开始积累。</string>
+    <string name="setting_clear_learning_done">已清空词库学习数据</string>
+    <string name="setting_clear_learning_failed">清空失败，请重试</string>
     <string name="setting_clear_ok">清空</string>
 
     <string name="inputMethod">输入法</string>

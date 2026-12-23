@@ -1,0 +1,133 @@
+# Incremental lexicon entries merged by command/update_lexicon.py.
+# Format: word frequency gbk_flag pinyin1 pinyin2 ...
+# Lines starting with '#' and blank lines are ignored.
+# A word with the same pinyin as an existing entry replaces it when its
+# frequency is higher.
+
+# --- Modern words / shorthand ------------------------------------------------
+微信 60000 0 wei xin
+抖音 30000 0 dou yin
+内卷 2000 0 nei juan
+躺平 1500 0 tang ping
+网红 5000 0 wang hong
+元宇宙 1200 0 yuan yu zhou
+视频号 3000 0 shi pin hao
+公众号 4000 0 gong zhong hao
+直播带货 1500 0 zhi bo dai huo
+大数据 6000 0 da shu ju
+云计算 4000 0 yun ji suan
+共享单车 1200 0 gong xiang dan che
+扫码 3000 0 sao ma
+充电宝 1000 0 chong dian bao
+网约车 1200 0 wang yue che
+新冠 30000 0 xin guan
+直播间 2500 0 zhi bo jian
+无人机 3000 0 wu ren ji
+机器人 4000 0 ji qi ren
+人脸识别 1200 0 ren lian shi bie
+语音识别 1000 0 yu yin shi bie
+外卖员 800 0 wai mai yuan
+快递员 900 0 kuai di yuan
+新能源 3000 0 xin neng yuan
+电动车 2500 0 dian dong che
+充电桩 700 0 chong dian zhuang
+自动驾驶 1200 0 zi dong jia shi
+远程办公 600 0 yuan cheng ban gong
+网课 1000 0 wang ke
+刷脸 800 0 shua lian
+盲盒 800 0 mang he
+露营 1500 0 lu ying
+飞盘 500 0 fei pan
+剧本杀 600 0 ju ben sha
+密室逃脱 500 0 mi shi tao tuo
+自媒体 1000 0 zi mei ti
+点赞 2500 0 dian zan
+弹幕 900 0 dan mu
+种草 600 0 zhong cao
+打工人 800 0 da gong ren
+宅家 500 0 zhai jia
+解压 700 0 jie ya
+破防 500 0 po fang
+社交距离 500 0 she jiao ju li
+共享充电宝 500 0 gong xiang chong dian bao
+世界文化遗产 400 0 shi jie wen hua yi chan
+中华人民共和国 3000 0 zhong hua ren min gong he guo
+
+# --- Traditional multi-character words --------------------------------------
+臺灣 10000 0 tai wan
+台灣 10000 0 tai wan
+繁體 1500 0 fan ti
+漢字 2000 0 han zi
+電腦 4000 0 dian nao
+電話 5000 0 dian hua
+軟體 2000 0 ruan ti
+網路 5000 0 wang lu
+裡面 4000 0 li mian
+後面 4000 0 hou mian
+頭髮 1500 0 tou fa
+乾淨 1500 0 gan jing
+颱風 1000 0 tai feng
+檯燈 300 0 tai deng
+麵條 800 0 mian tiao
+發現 5000 0 fa xian
+說話 4000 0 shuo hua
+國家 5000 0 guo jia
+學校 5000 0 xue xiao
+學生 5000 0 xue sheng
+醫生 4000 0 yi sheng
+醫院 4000 0 yi yuan
+圖書館 2000 0 tu shu guan
+內卷 1200 0 nei juan
+網紅 2000 0 wang hong
+視頻號 1200 0 shi pin hao
+公眾號 1600 0 gong zhong hao
+直播帶貨 600 0 zhi bo dai huo
+大數據 2400 0 da shu ju
+雲計算 1600 0 yun ji suan
+共享單車 500 0 gong xiang dan che
+掃碼 1200 0 sao ma
+充電寶 400 0 chong dian bao
+網約車 500 0 wang yue che
+無人機 1200 0 wu ren ji
+機器人 1600 0 ji qi ren
+人臉識別 500 0 ren lian shi bie
+語音識別 400 0 yu yin shi bie
+外賣員 300 0 wai mai yuan
+快遞員 400 0 kuai di yuan
+電動車 1000 0 dian dong che
+充電樁 300 0 chong dian zhuang
+自動駕駛 500 0 zi dong jia shi
+遠程辦公 250 0 yuan cheng ban gong
+網課 400 0 wang ke
+刷臉 300 0 shua lian
+劇本殺 250 0 ju ben sha
+密室逃脫 200 0 mi shi tao tuo
+自媒體 400 0 zi mei ti
+點讚 500 0 dian zan
+彈幕 350 0 dan mu
+種草 250 0 zhong cao
+社交距離 200 0 she jiao ju li
+共享充電寶 200 0 gong xiang chong dian bao
+世界文化遺產 200 0 shi jie wen hua yi chan
+中華人民共和國 1000 0 zhong hua ren min gong he guo
+
+# --- Traditional single-character priority boosts ---------------------------
+臺 5000 1 tai
+裡 5000 1 li
+裏 1000 1 li
+麵 800 1 mian
+髮 600 1 fa
+灣 500 1 wan
+電 1200 1 dian
+腦 500 1 nao
+話 1000 1 hua
+體 800 1 ti
+網 1000 1 wang
+學 1000 1 xue
+國 1000 1 guo
+醫 400 1 yi
+軟 300 1 ruan
+漢 500 1 han
+繁 300 1 fan
+圖 400 1 tu
+館 500 1 guan

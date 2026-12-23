@@ -80,4 +80,22 @@ android {
             useLegacyPackaging = false
         }
     }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20180813'
+}
+
+// Rebuild src/main/res/raw/dict_pinyin.dat from the original raw dictionary
+// plus the tracked incremental glossary (src/main/jni/data/extra_dict.txt).
+tasks.register('regenDictionary', Exec) {
+    group = 'build'
+    description = 'Merge extra_dict.txt into dict_pinyin.dat'
+    workingDir projectDir
+    commandLine 'python3', "${projectDir}/src/main/jni/command/update_lexicon.py"
 }

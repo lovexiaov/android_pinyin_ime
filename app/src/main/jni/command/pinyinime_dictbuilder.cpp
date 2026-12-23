@@ -17,6 +17,7 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 #include <unistd.h>
 #include "../include/dicttrie.h"
@@ -43,7 +44,8 @@ int main(int argc, char* argv[]) {
     return -1;
   }
 
-  success = dict_trie->save_dict("../../res/raw/dict_pinyin.dat");
+  const char* out_file = (argc >= 4) ? argv[3] : "../../res/raw/dict_pinyin.dat";
+  success = dict_trie->save_dict(out_file);
 
   if (success) {
     printf("Save dictionary successfully.\n");

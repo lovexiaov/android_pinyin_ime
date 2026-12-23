@@ -42,6 +42,8 @@
     <string name="setting_clear_clipboard_message">Clear all clipboard history?</string>
     <string name="setting_clear_phrases_message">Clear all common phrases?</string>
     <string name="setting_clear_learning_message">Clear learned dictionary data? Word frequencies will start from defaults again.</string>
+    <string name="setting_clear_learning_done">Learned dictionary data cleared</string>
+    <string name="setting_clear_learning_failed">Could not clear learned data. Please try again.</string>
     <string name="setting_clear_ok">Clear</string>
 
     <string name="tool_button">Tools</string>
