@@ -32,69 +32,118 @@
     android:paddingTop="2dp"
     android:paddingBottom="2dp">
 
-    <TextView android:id="@+id/quick_clipboard"
+    <LinearLayout android:id="@+id/quick_clipboard"
       android:layout_width="0dp"
       android:layout_height="match_parent"
       android:layout_weight="1"
+      android:orientation="horizontal"
       android:gravity="center"
-      android:singleLine="true"
-      android:ellipsize="end"
-      android:drawableLeft="@drawable/quick_clipboard"
-      android:drawablePadding="4dp"
-      android:text="@string/tool_tab_clipboard"
-      android:textColor="@color/quick_bar_text"
-      android:textSize="13sp"
       android:background="@drawable/quick_bar_button_bg"
       android:clickable="true"
-      android:focusable="true" />
+      android:focusable="true">
 
-    <TextView android:id="@+id/quick_phrases"
-      android:layout_width="0dp"
-      android:layout_height="match_parent"
-      android:layout_weight="1"
-      android:gravity="center"
-      android:singleLine="true"
-      android:ellipsize="end"
-      android:drawableLeft="@drawable/quick_phrases"
-      android:drawablePadding="4dp"
-      android:text="@string/tool_tab_phrases"
-      android:textColor="@color/quick_bar_text"
-      android:textSize="13sp"
-      android:background="@drawable/quick_bar_button_bg"
-      android:clickable="true"
-      android:focusable="true" />
+      <ImageView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:src="@drawable/quick_clipboard"
+        android:importantForAccessibility="no" />
 
-    <TextView android:id="@+id/quick_emoji"
-      android:layout_width="0dp"
-      android:layout_height="match_parent"
-      android:layout_weight="1"
-      android:gravity="center"
-      android:singleLine="true"
-      android:ellipsize="end"
-      android:drawableLeft="@drawable/quick_emoji"
-      android:drawablePadding="4dp"
-      android:text="@string/tool_tab_emoji"
-      android:textColor="@color/quick_bar_text"
-      android:textSize="13sp"
-      android:background="@drawable/quick_bar_button_bg"
-      android:clickable="true"
-      android:focusable="true" />
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginStart="5dp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="@string/tool_tab_clipboard"
+        android:textColor="@color/quick_bar_text"
+        android:textSize="13sp" />
+    </LinearLayout>
 
-    <TextView android:id="@+id/quick_settings"
+    <LinearLayout android:id="@+id/quick_phrases"
       android:layout_width="0dp"
       android:layout_height="match_parent"
       android:layout_weight="1"
+      android:orientation="horizontal"
       android:gravity="center"
-      android:singleLine="true"
-      android:ellipsize="end"
-      android:drawableLeft="@drawable/quick_settings"
-      android:drawablePadding="4dp"
-      android:text="@string/quick_settings"
-      android:textColor="@color/quick_bar_text"
-      android:textSize="13sp"
       android:background="@drawable/quick_bar_button_bg"
       android:clickable="true"
-      android:focusable="true" />
+      android:focusable="true">
+
+      <ImageView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:src="@drawable/quick_phrases"
+        android:importantForAccessibility="no" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginStart="5dp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="@string/tool_tab_phrases"
+        android:textColor="@color/quick_bar_text"
+        android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/quick_emoji"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:orientation="horizontal"
+      android:gravity="center"
+      android:background="@drawable/quick_bar_button_bg"
+      android:clickable="true"
+      android:focusable="true">
+
+      <ImageView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:src="@drawable/quick_emoji"
+        android:importantForAccessibility="no" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginStart="5dp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="@string/tool_tab_emoji"
+        android:textColor="@color/quick_bar_text"
+        android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/quick_settings"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:orientation="horizontal"
+      android:gravity="center"
+      android:background="@drawable/quick_bar_button_bg"
+      android:clickable="true"
+      android:focusable="true">
+
+      <ImageView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:src="@drawable/quick_settings"
+        android:importantForAccessibility="no" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginStart="5dp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="@string/quick_settings"
+        android:textColor="@color/quick_bar_text"
+        android:textSize="13sp" />
+    </LinearLayout>
+
   </LinearLayout>
 
   <ImageButton android:id="@+id/arrow_left_btn"
