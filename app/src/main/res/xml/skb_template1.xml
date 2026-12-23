@@ -15,8 +15,8 @@
 -->
 <skb_template
   skb_bg="@drawable/skb_bg"
-  key_xmargin="0.95%p"
-  key_ymargin="1.1%p"
+  key_xmargin="0.6%p"
+  key_ymargin="0.6%p"
   balloon_bg="@drawable/key_balloon_bg"
   popup_bg="@drawable/miniskb_bg"
   color="@color/label_color"
@@ -110,7 +110,7 @@
 
   <!-- Delete key.-->
   <key id="3" start_pos_x="85.715%p" start_pos_y="50%p"
-      width="14.286%p" height="25%p" code="67" key_type="1"
+      width="14.285%p" height="25%p" code="67" key_type="1"
       label="删除" repeat="true"/>
 
   <!-- Symbol-switching key (off-mode).-->

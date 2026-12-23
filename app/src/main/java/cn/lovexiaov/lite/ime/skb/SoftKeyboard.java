@@ -205,18 +205,20 @@ public class SoftKeyboard {
   // Set the size of the soft keyboard core. In other words, the background's
   // padding are not counted.
   public void setSkbCoreSize(int skbCoreWidth, int skbCoreHeight) {
-    if (null == mKeyRows || (skbCoreWidth == mSkbCoreWidth && skbCoreHeight == mSkbCoreHeight)) {
-      return;
-    }
+    if (null == mKeyRows) return;
+    boolean sizeChanged =
+        (skbCoreWidth != mSkbCoreWidth || skbCoreHeight != mSkbCoreHeight);
     for (int row = 0; row < mKeyRows.size(); row++) {
       KeyRow keyRow = mKeyRows.get(row);
       keyRow.mBottom = (int) (skbCoreHeight * keyRow.mBottomF);
       keyRow.mTop = (int) (skbCoreHeight * keyRow.mTopF);
 
-      List<SoftKey> softKeys = keyRow.mSoftKeys;
-      for (int i = 0; i < softKeys.size(); i++) {
-        SoftKey softKey = softKeys.get(i);
-        softKey.setSkbCoreSize(skbCoreWidth, skbCoreHeight);
+      if (sizeChanged) {
+        List<SoftKey> softKeys = keyRow.mSoftKeys;
+        for (int i = 0; i < softKeys.size(); i++) {
+          SoftKey softKey = softKeys.get(i);
+          softKey.setSkbCoreSize(skbCoreWidth, skbCoreHeight);
+        }
       }
     }
     mSkbCoreWidth = skbCoreWidth;
@@ -303,7 +305,7 @@ public class SoftKeyboard {
     for (int row = 0; row < rowNum; row++) {
       KeyRow keyRow = mKeyRows.get(row);
       if (KeyRow.ALWAYS_SHOW_ROW_ID != keyRow.mRowId && keyRow.mRowId != mEnabledRowId) continue;
-      if (keyRow.mTop > y && keyRow.mBottom <= y) continue;
+      if (y < keyRow.mTop || y >= keyRow.mBottom) continue;
 
       List<SoftKey> softKeys = keyRow.mSoftKeys;
       int keyNum = softKeys.size();
@@ -322,7 +324,7 @@ public class SoftKeyboard {
     for (int row = 0; row < rowNum; row++) {
       KeyRow keyRow = mKeyRows.get(row);
       if (KeyRow.ALWAYS_SHOW_ROW_ID != keyRow.mRowId && keyRow.mRowId != mEnabledRowId) continue;
-      if (keyRow.mTop > y && keyRow.mBottom <= y) continue;
+      if (y < keyRow.mTop || y >= keyRow.mBottom) continue;
 
       List<SoftKey> softKeys = keyRow.mSoftKeys;
       int keyNum = softKeys.size();

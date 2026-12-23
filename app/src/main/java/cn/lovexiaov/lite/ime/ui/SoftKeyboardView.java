@@ -349,8 +349,27 @@ public class SoftKeyboardView extends View {
       mBalloonPopup.delayedDismiss(BalloonHint.TIME_DELAY_DISMISS);
     }
 
-    if (mSoftKeyDown.moveWithinKey(x - mPaddingLeft, y - mPaddingTop)) {
+    int vx = x - mPaddingLeft;
+    int vy = y - mPaddingTop;
+    if (mSoftKeyDown.moveWithinKey(vx, vy)) {
       return mSoftKeyDown;
+    }
+
+    // Finger drifted off the highlighted key before lifting. Resolve the
+    // key under the release point when it is still inside the keyboard so a
+    // slightly sloppy tap is not dropped.
+    if (null != mSoftKeyboard
+        && vx >= 0
+        && vy >= 0
+        && vx < mSoftKeyboard.getSkbCoreWidth()
+        && vy < mSoftKeyboard.getSkbCoreHeight()) {
+      SoftKey releaseKey = mSoftKeyboard.mapToKey(vx, vy);
+      if (null != releaseKey && releaseKey != mSoftKeyDown) {
+        mDirtyRect.union(releaseKey.mLeft, releaseKey.mTop, releaseKey.mRight,
+            releaseKey.mBottom);
+        invalidate(mDirtyRect);
+        return releaseKey;
+      }
     }
     return null;
   }

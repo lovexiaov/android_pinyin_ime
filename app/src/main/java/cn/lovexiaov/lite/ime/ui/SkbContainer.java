@@ -47,18 +47,10 @@ import cn.lovexiaov.lite.ime.skb.SoftKeyboard;
  */
 public class SkbContainer extends RelativeLayout implements OnTouchListener {
   /**
-   * For finger touch, user tends to press the bottom part of the target key,
-   * or he/she even presses the area out of it, so it is necessary to make a
-   * simple bias correction. If the input method runs on emulator, no bias
-   * correction will be used.
+   * Used to skip move events whose position is still within a few dp of the
+   * previous touch event.
    */
-  private static final int Y_BIAS_CORRECTION = -10;
-
-  /**
-   * Used to skip these move events whose position is too close to the
-   * previous touch events.
-   */
-  private static final int MOVE_TOLERANCE = 6;
+  private final int mMoveTolerance;
 
   /**
    * If this member is true, PopupWindow is used to show on-key highlight
@@ -150,13 +142,6 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
   private volatile boolean mDiscardEvent = false;
 
   /**
-   * For finger touch, user tends to press the bottom part of the target key,
-   * or he/she even presses the area out of it, so it is necessary to make a
-   * simple bias correction in Y.
-   */
-  private int mYBiasCorrection = 0;
-
-  /**
    * The x coordination of the last touch event.
    */
   private int mXLast;
@@ -222,7 +207,8 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
     mLongPressTimer = new LongPressTimer(this);
 
-    mYBiasCorrection = Y_BIAS_CORRECTION;
+    float density = context.getResources().getDisplayMetrics().density;
+    mMoveTolerance = Math.max(6, Math.round(4f * density));
     mBalloonPopup = new BalloonHint(context, this, MeasureSpec.AT_MOST);
     if (POPUPWINDOW_FOR_PRESSED_UI) {
       mBalloonOnKey = new BalloonHint(context, this, MeasureSpec.AT_MOST);
@@ -377,11 +363,11 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
       mDeleteWordThresholdPx = Math.max(1, (int) (mSoftKeyDown.width() * 0.5f));
     } else if (null != mSoftKeyDown.getSwipeUpLabel()) {
       mKeyGesture = KEY_GESTURE_SWIPE_UP;
-      mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.32f));
+      mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.42f));
     } else if (mSoftKeyDown.isUserDefKey()
         && InputModeSwitcher.USERDEF_KEYCODE_SHIFT_1 == keyCode) {
       mKeyGesture = KEY_GESTURE_SHIFT_CAPS;
-      mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.32f));
+      mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.42f));
     }
   }
 
@@ -605,8 +591,6 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
     int x = (int) event.getX();
     int y = (int) event.getY();
-    // Bias correction
-    y = y + mYBiasCorrection;
 
     if (event.getAction() == MotionEvent.ACTION_MOVE
         && handleKeyGestureMove(x, y)) {
@@ -615,7 +599,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
     // Ignore short-distance movement event to get better performance.
     if (event.getAction() == MotionEvent.ACTION_MOVE) {
-      if (Math.abs(x - mXLast) <= MOVE_TOLERANCE && Math.abs(y - mYLast) <= MOVE_TOLERANCE) {
+      if (Math.abs(x - mXLast) <= mMoveTolerance && Math.abs(y - mYLast) <= mMoveTolerance) {
         return true;
       }
     }
@@ -693,13 +677,17 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
         mWaitForTouchUp = false;
 
         // The view which got the {@link MotionEvent#ACTION_DOWN} event is
-        // always used to handle this event.
+        // always used to handle this event. Resolve the key at the release
+        // point as well, so a tap that drifts a few pixels across a key edge
+        // still produces input instead of being dropped.
+        SoftKey releasedKey = null;
         if (null != mSkv) {
-          mSkv.onKeyRelease(x - mSkvPosInContainer[0], y - mSkvPosInContainer[1]);
+          releasedKey = mSkv.onKeyRelease(
+              x - mSkvPosInContainer[0], y - mSkvPosInContainer[1]);
         }
 
         if (!mPopupSkbShow || !mPopupSkbNoResponse) {
-          responseKeyEvent(mSoftKeyDown);
+          responseKeyEvent(null != releasedKey ? releasedKey : mSoftKeyDown);
         }
 
         if (mSkv == mPopupSkbView && !mPopupSkbNoResponse) {

@@ -38,7 +38,7 @@
   </row>
 
   <row width="10.205%p">
-    <key code="55" label="，" swipe_up_label="。" key_type="1" width="14.286%p">
+    <key code="55" label="，" swipe_up_label="。" key_type="1" width="14.28%p">
       <toggle_state state_id="@string/toggle_en_lower" code="-1" repeat="true"
         icon="@drawable/shift_off_icon"
         icon_popup="@drawable/shift_off_popup_icon" key_type="2"/>
