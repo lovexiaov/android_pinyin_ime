@@ -1763,19 +1763,23 @@ size_t MatrixSearch::get_lpis(const uint16* splid_str, size_t splid_str_len,
     myqsort(lpsis, lpsi_num, sizeof(LmaPsbStrItem), cmp_lpsi_with_str);
 
     size_t remain_num = 0;
-    for (size_t pos = 0; pos < lpsi_num; pos++) {
-      if (pos > 0 && utf16_strcmp(lpsis[pos].str, lpsis[pos - 1].str) == 0) {
-        if (lpsis[pos].lpi.psb < lpsis[pos - 1].lpi.psb) {
-          assert(remain_num > 0);
-          lma_buf[remain_num - 1] = lpsis[pos].lpi;
-        }
-        continue;
+    for (size_t pos = 0; pos < lpsi_num; ) {
+      size_t group_end = pos + 1;
+      while (group_end < lpsi_num &&
+             utf16_strcmp(lpsis[group_end].str, lpsis[pos].str) == 0) {
+        group_end++;
       }
-      if (NULL != pfullsent && utf16_strcmp(lpsis[pos].str, pfullsent) == 0)
-        continue;
 
-      lma_buf[remain_num] = lpsis[pos].lpi;
-      remain_num++;
+      if (NULL == pfullsent ||
+          utf16_strcmp(lpsis[pos].str, pfullsent) != 0) {
+        LmaPsbItem best = lpsis[pos].lpi;
+        for (size_t k = pos + 1; k < group_end; k++) {
+          if (lpsis[k].lpi.psb < best.psb) best = lpsis[k].lpi;
+        }
+        lma_buf[remain_num] = best;
+        remain_num++;
+      }
+      pos = group_end;
     }
 
     // Update the result number
@@ -1794,27 +1798,24 @@ size_t MatrixSearch::get_lpis(const uint16* splid_str, size_t splid_str_len,
     myqsort(lma_buf, num, sizeof(LmaPsbItem), cmp_lpi_with_hanzi);
 
     size_t remain_num = 0;
-    for (size_t pos = 0; pos < num; pos++) {
-      if (pos > 0 && lma_buf[pos].hanzi == lma_buf[pos - 1].hanzi) {
-        if (NULL != pfullsent &&
-            static_cast<char16>(0) == pfullsent[1] &&
-            lma_buf[pos].hanzi == pfullsent[0])
-          continue;
-
-        if (lma_buf[pos].psb < lma_buf[pos - 1].psb) {
-          assert(remain_num > 0);
-          assert(lma_buf[remain_num - 1].hanzi == lma_buf[pos].hanzi);
-          lma_buf[remain_num - 1] = lma_buf[pos];
-        }
-        continue;
+    for (size_t pos = 0; pos < num; ) {
+      size_t group_end = pos + 1;
+      while (group_end < num &&
+             lma_buf[group_end].hanzi == lma_buf[pos].hanzi) {
+        group_end++;
       }
-      if (NULL != pfullsent &&
-          static_cast<char16>(0) == pfullsent[1] &&
-          lma_buf[pos].hanzi == pfullsent[0])
-          continue;
 
-      lma_buf[remain_num] = lma_buf[pos];
-      remain_num++;
+      if (!(NULL != pfullsent &&
+            static_cast<char16>(0) == pfullsent[1] &&
+            lma_buf[pos].hanzi == pfullsent[0])) {
+        LmaPsbItem best = lma_buf[pos];
+        for (size_t k = pos + 1; k < group_end; k++) {
+          if (lma_buf[k].psb < best.psb) best = lma_buf[k];
+        }
+        lma_buf[remain_num] = best;
+        remain_num++;
+      }
+      pos = group_end;
     }
 
     num = remain_num;
