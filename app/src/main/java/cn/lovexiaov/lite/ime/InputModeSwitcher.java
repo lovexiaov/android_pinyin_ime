@@ -57,7 +57,7 @@ public class InputModeSwitcher {
   /**
    * User defined key code, used by soft keyboard.
    */
-  private static final int USERDEF_KEYCODE_SMILEY_6 = -6;
+  public static final int USERDEF_KEYCODE_SMILEY_6 = -6;
 
   /**
    * Bits used to indicate soft keyboard layout. If none bit is set, the
@@ -533,7 +533,16 @@ public class InputModeSwitcher {
         newInputMode = MODE_SKB_SYMBOL1_CN;
       }
     } else if (USERDEF_KEYCODE_SHIFT_1 == userKey) {
-      if (MODE_SKB_ENGLISH_LOWER == mInputMode) {
+      if (MODE_SKB_CHINESE == mInputMode) {
+        // Shift is always visible on the QWERTY row 3; from Chinese it
+        // enters one-shot uppercase English. A second quick tap turns that
+        // into English caps lock through the normal double-tap path below.
+        newInputMode = MODE_SKB_ENGLISH_UPPER;
+        mCapsLock = false;
+        mAutoCapUpper = false;
+        mLastShiftWasUpper = true;
+        mLastShiftTapTime = SystemClock.uptimeMillis();
+      } else if (MODE_SKB_ENGLISH_LOWER == mInputMode) {
         newInputMode = MODE_SKB_ENGLISH_UPPER;
         mCapsLock = false;
         mAutoCapUpper = false;
@@ -786,6 +795,19 @@ public class InputModeSwitcher {
   /** True while the current editor is a password/visible-password field. */
   public boolean isPasswordField() {
     return isPasswordEditor(mEditorInfo);
+  }
+
+  /**
+   * Password / email / URI fields block language switching and emoji/smiley
+   * entry so Chinese composition or symbol panels cannot take them over.
+   */
+  public boolean blocksLanguageAndSmiley() {
+    return isEnglishOnlyEditor(mEditorInfo);
+  }
+
+  /** True for the legacy dedicated kaomoji layout. */
+  public boolean isSmileyWithSkb() {
+    return MODE_SKB_SMILEY == mInputMode;
   }
 
   /**

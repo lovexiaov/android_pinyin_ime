@@ -34,56 +34,66 @@
   <!--width 覆盖 keyboard 中的定义-->
   <row start_pos_x="4.078%p" width="10.205%p">
     <keys splitter="|" labels="A|S|D|F|G|H|J|K|L"
-      codes="29|47|32|34|35|36|38|39|40"/>
+      codes="29|47|32|34|35|36|38|39|40"
+      swipe_up_labels="-|/|:|;|(|)|~|“|”"/>
   </row>
 
+  <!-- Shift is always visible on row 3. In Chinese mode tapping it enters
+       one-shot upper-case English; double-tap/long-press/swipe-up Shift
+       toggles caps lock. The combined punctuation key lives in the bottom
+       row, like WeChat's layout. -->
   <row width="10.205%p">
-    <key code="55" label="，" swipe_up_label="。" key_type="1" width="14.28%p">
-      <toggle_state state_id="@string/toggle_en_lower" code="-1" repeat="true"
+    <key code="-1" icon="@drawable/shift_off_icon"
+      icon_popup="@drawable/shift_off_popup_icon" key_type="2" width="14.28%p">
+      <toggle_state state_id="@string/toggle_en_lower" code="-1"
         icon="@drawable/shift_off_icon"
         icon_popup="@drawable/shift_off_popup_icon" key_type="2"/>
-      <toggle_state state_id="@string/toggle_en_upper" code="-1" repeat="true"
+      <toggle_state state_id="@string/toggle_en_upper" code="-1"
         icon="@drawable/shift_on_icon"
         icon_popup="@drawable/shift_on_popup_icon" key_type="3"/>
-      <toggle_state state_id="@string/toggle_en_caps" code="-1" repeat="true"
+      <toggle_state state_id="@string/toggle_en_caps" code="-1"
         label="大写" key_type="7"/>
-      <toggle_state state_id="@string/toggle_cn_cand" label="'" swipe_up_label="。"
-        key_type="1"/>
     </key>
     <keys splitter="|" labels="Z|X|C|V|B|N|M"
-      codes="54|52|31|50|30|42|41"/>
+      codes="54|52|31|50|30|42|41"
+      swipe_up_labels="\@|.|#|\\|?|!|…"/>
     <!-- 这里的 id 对应 template 中的 <key> 节点的 id -->
     <key id="3"/>
   </row>
 
   <row row_id="@string/toggle_row_cn">
     <key id="4"/>
-    <key id="6"/>
-    <key code="62" label="空格" key_type="5" width="49%p"/>
+    <key id="12"/>
+    <key id="11"/>
+    <key code="62" label="空格" key_type="5" width="29%p"/>
+    <key id="10"/>
     <key id="1"/>
   </row>
 
   <row row_id="@string/toggle_row_en" start_pos_y="75%p">
     <key id="4"/>
-    <key id="6"/>
-    <key code="62" label="空格" key_type="5" width="34%p"/>
-    <key id="7"/>
+    <key id="12"/>
+    <key id="11"/>
+    <key code="62" label="空格" key_type="5" width="29%p"/>
+    <key id="10"/>
     <key id="1"/>
   </row>
 
   <row row_id="@string/toggle_row_uri" start_pos_y="75%p">
     <key id="4"/>
-    <key id="6"/>
-    <key code="62" label="空格" key_type="5" width="34%p"/>
-    <key label="/" key_type="1" width="15%p"/>
+    <key label="/" key_type="1" width="11%p"/>
+    <key id="11"/>
+    <key code="62" label="空格" key_type="5" width="29%p"/>
+    <key id="10"/>
     <key id="1"/>
   </row>
 
   <row row_id="@string/toggle_row_emailaddress" start_pos_y="75%p">
     <key id="4"/>
-    <key id="6"/>
-    <key code="62" label="空格" key_type="5" width="34%p"/>
-    <key label="\@" key_type="1" width="15%p"/>
+    <key label="\@" key_type="1" width="11%p"/>
+    <key id="11"/>
+    <key code="62" label="空格" key_type="5" width="29%p"/>
+    <key id="10"/>
     <key id="1"/>
   </row>
 </keyboard>

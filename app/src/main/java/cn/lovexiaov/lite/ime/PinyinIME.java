@@ -1071,7 +1071,9 @@ public class PinyinIME extends InputMethodService {
             showToolPanel(ToolPanel.TAB_PHRASES);
             break;
           case CandidatesContainer.QUICK_EMOJI:
-            showToolPanel(ToolPanel.TAB_EMOJI);
+            if (!mInputModeSwitcher.blocksLanguageAndSmiley()) {
+              showToolPanel(ToolPanel.TAB_EMOJI);
+            }
             break;
           case CandidatesContainer.QUICK_SETTINGS:
             launchSettings();
@@ -1105,6 +1107,15 @@ public class PinyinIME extends InputMethodService {
     int keyCode = sKey.getKeyCode();
     if (KEYCODE_CLIPBOARD == keyCode) {
       showToolPanel();
+      return;
+    }
+    // The bottom-row smiley key opens the emoji panel directly. Sensitive
+    // fields block it, and the legacy kaomoji layout still uses -6 to exit.
+    if (InputModeSwitcher.USERDEF_KEYCODE_SMILEY_6 == keyCode
+        && !mInputModeSwitcher.isSmileyWithSkb()) {
+      if (!mInputModeSwitcher.blocksLanguageAndSmiley()) {
+        showToolPanel(ToolPanel.TAB_EMOJI);
+      }
       return;
     }
     // Process some general keys, including KEYCODE_DEL, KEYCODE_SPACE,

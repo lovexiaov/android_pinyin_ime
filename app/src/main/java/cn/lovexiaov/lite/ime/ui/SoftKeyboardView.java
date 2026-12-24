@@ -536,7 +536,8 @@ public class SoftKeyboardView extends View {
       mPaint.setTextSize(originalSize);
     }
 
-    // Small corner hint for the character produced by swiping up on the key.
+    // Small top-center hint (WeChat-style) for the character produced by
+    // swiping up on the key.
     String swipeLabel = softKey.getSwipeUpLabel();
     if (null != swipeLabel && swipeLabel.length() > 0) {
       float density = getResources().getDisplayMetrics().density;
@@ -546,7 +547,7 @@ public class SoftKeyboardView extends View {
       float pad = 4.5f * density;
       float hintWidth = mPaint.measureText(swipeLabel);
       FontMetricsInt hintFm = mPaint.getFontMetricsInt();
-      float hintX = softKey.mRight - keyXMargin - pad - hintWidth;
+      float hintX = softKey.mLeft + (softKey.width() - hintWidth) / 2.0f;
       float hintBaseline = softKey.mTop + keyYMargin + pad - hintFm.ascent;
       canvas.drawText(swipeLabel, hintX, hintBaseline, mPaint);
       mPaint.setTextSize(restoreTextSize);
