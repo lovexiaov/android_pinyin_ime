@@ -232,10 +232,19 @@ public class SoftKey {
   }
 
   public boolean moveWithinKey(int x, int y) {
-    if (mLeft - MAX_MOVE_TOLERANCE_X <= x
-        && mTop - MAX_MOVE_TOLERANCE_Y <= y
-        && mRight + MAX_MOVE_TOLERANCE_X > x
-        && mBottom + MAX_MOVE_TOLERANCE_Y > y) {
+    return moveWithinKey(x, y, MAX_MOVE_TOLERANCE_X, MAX_MOVE_TOLERANCE_Y);
+  }
+
+  /**
+   * Like {@link #moveWithinKey(int, int)} but allows a small density-scaled
+   * tolerance around the key edges so slight finger drift does not switch or
+   * drop a tap.
+   */
+  public boolean moveWithinKey(int x, int y, int toleranceX, int toleranceY) {
+    if (mLeft - toleranceX <= x
+        && mTop - toleranceY <= y
+        && mRight + toleranceX > x
+        && mBottom + toleranceY > y) {
       return true;
     }
     return false;

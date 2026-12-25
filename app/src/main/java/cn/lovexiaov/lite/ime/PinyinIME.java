@@ -138,19 +138,9 @@ public class PinyinIME extends InputMethodService {
   private ChoiceNotifier mChoiceNotifier;
 
   /**
-   * Used to notify gestures from soft keyboard.
-   */
-  private OnGestureListener mGestureListenerSkb;
-
-  /**
    * Used to notify gestures from candidates view.
    */
   private OnGestureListener mGestureListenerCandidates;
-
-  /**
-   * The on-screen movement gesture detector for soft keyboard.
-   */
-  private GestureDetector mGestureDetectorSkb;
 
   /**
    * The on-screen movement gesture detector for candidates view.
@@ -263,9 +253,7 @@ public class PinyinIME extends InputMethodService {
     mInputModeSwitcher = new InputModeSwitcher(this);
     mChoiceNotifier = new ChoiceNotifier(this);
     mUserDictFlushHandler = new Handler();
-    mGestureListenerSkb = new OnGestureListener(false);
     mGestureListenerCandidates = new OnGestureListener(true);
-    mGestureDetectorSkb = new GestureDetector(this, mGestureListenerSkb);
     mGestureDetectorCandidates = new GestureDetector(this, mGestureListenerCandidates);
 
     mEnvironment.onConfigurationChanged(getResources().getConfiguration(), this);
@@ -1298,7 +1286,6 @@ public class PinyinIME extends InputMethodService {
     mSkbContainer = (SkbContainer) inflater.inflate(R.layout.skb_container, null);
     mSkbContainer.setService(this);
     mSkbContainer.setInputModeSwitcher(mInputModeSwitcher);
-    mSkbContainer.setGestureDetector(mGestureDetectorSkb);
 
     createCandidatesView();
 
@@ -1994,138 +1981,64 @@ public class PinyinIME extends InputMethodService {
 
   public class OnGestureListener extends GestureDetector.SimpleOnGestureListener {
     /**
-     * When user presses and drags, the minimum x-distance to make a
-     * response to the drag event.
+     * Minimum horizontal travel before a candidate-strip swipe is accepted.
+     * Scaled by density in the constructor.
      */
-    private static final int MIN_X_FOR_DRAG = 60;
+    private static final float MIN_SWIPE_DP = 32f;
 
     /**
-     * When user presses and drags, the minimum y-distance to make a
-     * response to the drag event.
+     * Horizontal velocity threshold (px/ms) for a candidate page swipe.
      */
-    private static final int MIN_Y_FOR_DRAG = 40;
+    private static final float MIN_PAGE_SWIPE_VELOCITY = 0.7f;
 
     /**
-     * Velocity threshold for a screen-move gesture. If the minimum
-     * x-velocity is less than it, no gesture.
+     * Vertical-to-horizontal ratio limit. Horizontal travel must be clearly
+     * dominant before a swipe is treated as candidate paging.
      */
-    static private final float VELOCITY_THRESHOLD_X1 = 0.3f;
+    private static final float MAX_PAGE_SWIPE_SLOPE = 0.5f;
 
-    /**
-     * Velocity threshold for a screen-move gesture. If the maximum
-     * x-velocity is less than it, no gesture.
-     */
-    static private final float VELOCITY_THRESHOLD_X2 = 0.7f;
+    /** If it false, detected gestures are ignored. */
+    private final boolean mResponseGestures;
 
-    /**
-     * Velocity threshold for a screen-move gesture. If the minimum
-     * y-velocity is less than it, no gesture.
-     */
-    static private final float VELOCITY_THRESHOLD_Y1 = 0.2f;
+    /** The minimum horizontal distance for a page swipe, in pixels. */
+    private final int mMinSwipeDistance;
 
-    /**
-     * Velocity threshold for a screen-move gesture. If the maximum
-     * y-velocity is less than it, no gesture.
-     */
-    static private final float VELOCITY_THRESHOLD_Y2 = 0.45f;
-
-    /** If it false, we will not response detected gestures. */
-    private boolean mResponseGestures;
-
-    /** The minimum X velocity observed in the gesture. */
-    private float mMinVelocityX = Float.MAX_VALUE;
-
-    /** The minimum Y velocity observed in the gesture. */
-    private float mMinVelocityY = Float.MAX_VALUE;
-
-    /** The first down time for the series of touch events for an action. */
-    private long mTimeDown;
-
-    /** The last time when onScroll() is called. */
-    private long mTimeLastOnScroll;
-
-    /** This flag used to indicate that this gesture is not a gesture. */
-    private boolean mNotGesture;
-
-    /** This flag used to indicate that this gesture has been recognized. */
+    /** This flag indicates that the current gesture was consumed. */
     private boolean mGestureRecognized;
 
     public OnGestureListener(boolean responseGestures) {
       mResponseGestures = responseGestures;
+      mMinSwipeDistance = Math.max(60,
+          Math.round(MIN_SWIPE_DP * getResources().getDisplayMetrics().density));
     }
 
     @Override public boolean onDown(MotionEvent e) {
-      mMinVelocityX = Integer.MAX_VALUE;
-      mMinVelocityY = Integer.MAX_VALUE;
-      mTimeDown = e.getEventTime();
-      mTimeLastOnScroll = mTimeDown;
-      mNotGesture = false;
       mGestureRecognized = false;
       return false;
     }
 
     @Override
     public boolean onScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY) {
-      if (mNotGesture) return false;
+      if (!mResponseGestures) return false;
       if (mGestureRecognized) return true;
+      if (null == e1 || null == e2) return false;
 
-      if (Math.abs(e1.getX() - e2.getX()) < MIN_X_FOR_DRAG
-          && Math.abs(e1.getY() - e2.getY()) < MIN_Y_FOR_DRAG) {
-        return false;
-      }
+      float dx = e2.getX() - e1.getX();
+      float dy = e2.getY() - e1.getY();
+      float absDx = Math.abs(dx);
+      float absDy = Math.abs(dy);
+      if (absDx < mMinSwipeDistance) return false;
+      // Only deliberate horizontal swipes page the candidate strip. Vertical
+      // drags and diagonal drags must fall through to normal touch handling.
+      if (absDy > absDx * MAX_PAGE_SWIPE_SLOPE) return false;
 
-      long timeNow = e2.getEventTime();
-      long spanTotal = timeNow - mTimeDown;
-      long spanThis = timeNow - mTimeLastOnScroll;
-      if (0 == spanTotal) spanTotal = 1;
-      if (0 == spanThis) spanThis = 1;
+      long span = e2.getEventTime() - e1.getEventTime();
+      if (span <= 0) span = 1;
+      if (absDx / span < MIN_PAGE_SWIPE_VELOCITY) return false;
 
-      float vXTotal = (e2.getX() - e1.getX()) / spanTotal;
-      float vYTotal = (e2.getY() - e1.getY()) / spanTotal;
-
-      // The distances are from the current point to the previous one.
-      float vXThis = -distanceX / spanThis;
-      float vYThis = -distanceY / spanThis;
-
-      float kX = vXTotal * vXThis;
-      float kY = vYTotal * vYThis;
-      float k1 = kX + kY;
-      float k2 = Math.abs(kX) + Math.abs(kY);
-
-      if (k1 / k2 < 0.8) {
-        mNotGesture = true;
-        return false;
-      }
-      float absVXTotal = Math.abs(vXTotal);
-      float absVYTotal = Math.abs(vYTotal);
-      if (absVXTotal < mMinVelocityX) {
-        mMinVelocityX = absVXTotal;
-      }
-      if (absVYTotal < mMinVelocityY) {
-        mMinVelocityY = absVYTotal;
-      }
-
-      if (mMinVelocityX < VELOCITY_THRESHOLD_X1 && mMinVelocityY < VELOCITY_THRESHOLD_Y1) {
-        mNotGesture = true;
-        return false;
-      }
-
-      if (vXTotal > VELOCITY_THRESHOLD_X2 && absVYTotal < VELOCITY_THRESHOLD_Y2) {
-        if (mResponseGestures) onDirectionGesture(Gravity.RIGHT);
-        mGestureRecognized = true;
-      } else if (vXTotal < -VELOCITY_THRESHOLD_X2 && absVYTotal < VELOCITY_THRESHOLD_Y2) {
-        if (mResponseGestures) onDirectionGesture(Gravity.LEFT);
-        mGestureRecognized = true;
-      } else if (vYTotal > VELOCITY_THRESHOLD_Y2 && absVXTotal < VELOCITY_THRESHOLD_X2) {
-        if (mResponseGestures) onDirectionGesture(Gravity.BOTTOM);
-        mGestureRecognized = true;
-      } else if (vYTotal < -VELOCITY_THRESHOLD_Y2 && absVXTotal < VELOCITY_THRESHOLD_X2) {
-        if (mResponseGestures) onDirectionGesture(Gravity.TOP);
-        mGestureRecognized = true;
-      }
-
-      mTimeLastOnScroll = timeNow;
-      return mGestureRecognized;
+      mGestureRecognized = true;
+      onDirectionGesture(dx < 0 ? Gravity.LEFT : Gravity.RIGHT);
+      return true;
     }
 
     @Override

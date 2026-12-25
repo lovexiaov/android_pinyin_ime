@@ -138,9 +138,14 @@ public class SoftKeyboardView extends View {
 
   private Context mContext;
 
+  /** Density-scaled dead zone around the pressed key for drift tolerance. */
+  private final int mTouchTolerance;
+
   public SoftKeyboardView(Context context, AttributeSet attrs) {
     super(context, attrs);
     mContext = context;
+    mTouchTolerance = Math.max(4,
+        Math.round(4f * context.getResources().getDisplayMetrics().density));
 
     mSoundManager = SoundManager.getInstance(mContext);
 
@@ -350,7 +355,7 @@ public class SoftKeyboardView extends View {
 
     int vx = x - mPaddingLeft;
     int vy = y - mPaddingTop;
-    if (mSoftKeyDown.moveWithinKey(vx, vy)) {
+    if (mSoftKeyDown.moveWithinKey(vx, vy, mTouchTolerance, mTouchTolerance)) {
       return mSoftKeyDown;
     }
 
@@ -376,7 +381,14 @@ public class SoftKeyboardView extends View {
   public SoftKey onKeyMove(int x, int y) {
     if (null == mSoftKeyDown) return null;
 
-    if (mSoftKeyDown.moveWithinKey(x - mPaddingLeft, y - mPaddingTop)) {
+    if (mSoftKeyDown.moveWithinKey(x - mPaddingLeft, y - mPaddingTop,
+        mTouchTolerance, mTouchTolerance)) {
+      return mSoftKeyDown;
+    }
+
+    // If the finger drifted outside all key rows (e.g. above the top row at
+    // the keyboard edge), keep the current key instead of dropping the tap.
+    if (null == mSoftKeyboard.mapToKey(x, y)) {
       return mSoftKeyDown;
     }
 

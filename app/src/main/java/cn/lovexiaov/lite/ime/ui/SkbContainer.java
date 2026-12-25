@@ -23,7 +23,6 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.TypedValue;
-import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -76,11 +75,6 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
    * English, etc.
    */
   private InputModeSwitcher mInputModeSwitcher;
-
-  /**
-   * The gesture detector.
-   */
-  private GestureDetector mGestureDetector;
 
   private Environment mEnvironment;
 
@@ -190,6 +184,12 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
   private boolean mGestureActive = false;
   private boolean mDeleteSwipeTriggered = false;
   private boolean mSwipeUpTriggered = false;
+  /** Key where the current touch started; gestures stay anchored to it. */
+  private SoftKey mGestureKey;
+  private float mGestureLeft;
+  private float mGestureRight;
+  private float mGestureTop;
+  private float mGestureBottom;
   private float mGestureDownX;
   private float mGestureDownY;
   private float mLastGestureX;
@@ -198,6 +198,10 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
   private int mDeleteThresholdPx;
   private int mDeleteWordThresholdPx;
   private int mSwipeUpThresholdPx;
+  /** Minimum distance for any deliberate key gesture. */
+  private final int mMinGesturePx;
+  /** Movement above this is no longer treated as a plain space tap. */
+  private final int mTapCancelSlopPx;
 
   public SkbContainer(Context context, AttributeSet attrs) {
     super(context, attrs);
@@ -209,6 +213,8 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
     float density = context.getResources().getDisplayMetrics().density;
     mMoveTolerance = Math.max(6, Math.round(4f * density));
+    mMinGesturePx = Math.max(1, Math.round(20f * density));
+    mTapCancelSlopPx = Math.max(mMoveTolerance * 2, Math.round(12f * density));
     mBalloonPopup = new BalloonHint(context, this, MeasureSpec.AT_MOST);
     if (POPUPWINDOW_FOR_PRESSED_UI) {
       mBalloonOnKey = new BalloonHint(context, this, MeasureSpec.AT_MOST);
@@ -225,10 +231,6 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
   public void setInputModeSwitcher(InputModeSwitcher inputModeSwitcher) {
     mInputModeSwitcher = inputModeSwitcher;
-  }
-
-  public void setGestureDetector(GestureDetector gestureDetector) {
-    mGestureDetector = gestureDetector;
   }
 
   public boolean isCurrentSkbSticky() {
@@ -337,6 +339,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
   /** Resets any in-progress key gesture and stops long-press timers. */
   public void cancelKeyGesture() {
     mKeyGesture = KEY_GESTURE_NONE;
+    mGestureKey = null;
     mGestureActive = false;
     mDeleteSwipeTriggered = false;
     mSwipeUpTriggered = false;
@@ -348,30 +351,49 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
   private void configureKeyGesture() {
     mKeyGesture = KEY_GESTURE_NONE;
     mSwipeUpTriggered = false;
-    if (null == mSoftKeyDown || mPopupSkbShow) return;
-    int keyCode = mSoftKeyDown.getKeyCode();
-    boolean keyCodeKey = mSoftKeyDown.isKeyCodeKey();
+    mDeleteSwipeTriggered = false;
+    if (null == mGestureKey || mPopupSkbShow) return;
+    int keyCode = mGestureKey.getKeyCode();
+    boolean keyCodeKey = mGestureKey.isKeyCodeKey();
     if (keyCodeKey && KeyEvent.KEYCODE_SPACE == keyCode) {
       if ((mService instanceof PinyinIME)
           && ((PinyinIME) mService).canSlideCursor()) {
         mKeyGesture = KEY_GESTURE_SPACE;
-        mSlideStepPx = Math.max(1, (int) (mSoftKeyDown.width() * 0.35f));
+        mSlideStepPx = Math.max(mMinGesturePx,
+            Math.round(mGestureKey.width() * 0.42f));
       }
     } else if (keyCodeKey && KeyEvent.KEYCODE_DEL == keyCode) {
       mKeyGesture = KEY_GESTURE_DELETE;
-      mDeleteThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.55f));
-      mDeleteWordThresholdPx = Math.max(1, (int) (mSoftKeyDown.width() * 0.5f));
-    } else if (null != mSoftKeyDown.getSwipeUpLabel()) {
+      mDeleteThresholdPx = Math.max(mMinGesturePx,
+          Math.round(mGestureKey.height() * 0.75f));
+      mDeleteWordThresholdPx = Math.max(mMinGesturePx,
+          Math.round(mGestureKey.width() * 0.65f));
+    } else if (null != mGestureKey.getSwipeUpLabel()
+        && mGestureKey.getSwipeUpLabel().length() > 0) {
       mKeyGesture = KEY_GESTURE_SWIPE_UP;
-      mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.42f));
-    } else if (mSoftKeyDown.isUserDefKey()
+      mSwipeUpThresholdPx = Math.max(mMinGesturePx,
+          Math.round(mGestureKey.height() * 0.55f));
+    } else if (mGestureKey.isUserDefKey()
         && InputModeSwitcher.USERDEF_KEYCODE_SHIFT_1 == keyCode) {
       mKeyGesture = KEY_GESTURE_SHIFT_CAPS;
-      mSwipeUpThresholdPx = Math.max(1, (int) (mSoftKeyDown.height() * 0.42f));
+      mSwipeUpThresholdPx = Math.max(mMinGesturePx,
+          Math.round(mGestureKey.height() * 0.55f));
     }
   }
 
-  private void beginKeyGesture(int x, int y) {
+  private boolean isNearAnchorHorizontal(int x, float marginFraction) {
+    if (null == mGestureKey) return false;
+    float margin = mGestureKey.width() * marginFraction;
+    return x >= mGestureLeft - margin && x <= mGestureRight + margin;
+  }
+
+  private boolean isNearAnchorVertical(int y, float marginFraction) {
+    if (null == mGestureKey) return false;
+    float margin = mGestureKey.height() * marginFraction;
+    return y >= mGestureTop - margin && y <= mGestureBottom + margin;
+  }
+
+  private void beginKeyGesture(int x, int y, SoftKey anchorKey) {
     mKeyGesture = KEY_GESTURE_NONE;
     mGestureActive = false;
     mDeleteSwipeTriggered = false;
@@ -380,6 +402,13 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     mGestureDownX = x;
     mGestureDownY = y;
     mLastGestureX = x;
+    mGestureKey = anchorKey;
+    if (null != anchorKey) {
+      mGestureLeft = anchorKey.mLeft + mSkvPosInContainer[0];
+      mGestureRight = anchorKey.mRight + mSkvPosInContainer[0];
+      mGestureTop = anchorKey.mTop + mSkvPosInContainer[1];
+      mGestureBottom = anchorKey.mBottom + mSkvPosInContainer[1];
+    }
     configureKeyGesture();
   }
 
@@ -388,8 +417,18 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
       return false;
     }
     PinyinIME ime = (PinyinIME) mService;
+    float dx = x - mGestureDownX;
+    float dy = y - mGestureDownY;
+    float absDx = Math.abs(dx);
+    float absDy = Math.abs(dy);
     if (KEY_GESTURE_SWIPE_UP == mKeyGesture || KEY_GESTURE_SHIFT_CAPS == mKeyGesture) {
-      if (!mSwipeUpTriggered && mGestureDownY - y >= mSwipeUpThresholdPx) {
+      // Swipe-up must be clearly vertical and stay near the key that was
+      // originally pressed, so a diagonal drag or crossing into another key
+      // does not trigger a different key's secondary label.
+      if (!mSwipeUpTriggered
+          && -dy >= mSwipeUpThresholdPx
+          && -dy > absDx * 1.5f
+          && isNearAnchorHorizontal(x, 0.25f)) {
         mSwipeUpTriggered = true;
         mGestureActive = true;
         mDiscardEvent = true;
@@ -397,7 +436,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
         mLongPressTimer.removeTimer();
         if (null != mSkv) mSkv.resetKeyPress(0);
         if (KEY_GESTURE_SWIPE_UP == mKeyGesture) {
-          String swipeLabel = null == mSoftKeyDown ? null : mSoftKeyDown.getSwipeUpLabel();
+          String swipeLabel = null == mGestureKey ? null : mGestureKey.getSwipeUpLabel();
           if (null != swipeLabel && swipeLabel.length() > 0) {
             ime.responseSwipeUpText(swipeLabel);
           }
@@ -409,12 +448,33 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     }
     if (KEY_GESTURE_SPACE == mKeyGesture) {
       if (!mGestureActive) {
-        if (Math.abs(x - mGestureDownX) < mSlideStepPx) return false;
+        if (mDiscardEvent) return true;
+        boolean horizontalSlide = absDx > absDy * 1.5f
+            && isNearAnchorVertical(y, 0.35f);
+        if (!horizontalSlide) {
+          // Absorb non-horizontal movement on the space bar. Slight drift
+          // still enters a space; a real drag is cancelled instead of typing
+          // whichever neighboring key happens to be under the finger.
+          if (Math.max(absDx, absDy) > mTapCancelSlopPx) {
+            mDiscardEvent = true;
+            mWaitForTouchUp = false;
+            mLongPressTimer.removeTimer();
+            if (null != mSkv) mSkv.resetKeyPress(0);
+          }
+          return true;
+        }
+        if (absDx < mSlideStepPx) {
+          // Horizontal movement below the cursor-step threshold is still a
+          // space press; keep absorbing it so it cannot select a neighbor.
+          return true;
+        }
+        // Space-cursor sliding needs deliberate horizontal movement; a
+        // slightly slanted space tap must still enter a space.
         mGestureActive = true;
         mDiscardEvent = true;
         mWaitForTouchUp = false;
         mLongPressTimer.removeTimer();
-        mSlideAccumX = x - mGestureDownX;
+        mSlideAccumX = dx;
       } else {
         mSlideAccumX += x - mLastGestureX;
       }
@@ -437,7 +497,9 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     }
     if (KEY_GESTURE_DELETE == mKeyGesture) {
       if (!mDeleteSwipeTriggered) {
-        if (mGestureDownY - y >= mDeleteThresholdPx) {
+        if (-dy >= mDeleteThresholdPx
+            && -dy > absDx * 1.5f
+            && isNearAnchorHorizontal(x, 0.25f)) {
           mDeleteSwipeTriggered = true;
           mGestureActive = true;
           mDiscardEvent = true;
@@ -445,7 +507,9 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
           mLongPressTimer.removeTimer();
           if (null != mSkv) mSkv.resetKeyPress(0);
           ime.handleDeleteGestureUp();
-        } else if (y - mGestureDownY >= mDeleteThresholdPx) {
+        } else if (dy >= mDeleteThresholdPx
+            && dy > absDx * 1.5f
+            && isNearAnchorHorizontal(x, 0.25f)) {
           mDeleteSwipeTriggered = true;
           mGestureActive = true;
           mDiscardEvent = true;
@@ -453,7 +517,9 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
           mLongPressTimer.removeTimer();
           if (null != mSkv) mSkv.resetKeyPress(0);
           ime.handleDeleteGestureDown();
-        } else if (mGestureDownX - x >= mDeleteWordThresholdPx) {
+        } else if (-dx >= mDeleteWordThresholdPx
+            && -dx > absDy * 1.5f
+            && isNearAnchorVertical(y, 0.25f)) {
           mDeleteSwipeTriggered = true;
           mGestureActive = true;
           mDiscardEvent = true;
@@ -607,14 +673,6 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
     mXLast = x;
     mYLast = y;
 
-    if (!mPopupSkbShow) {
-      if (mGestureDetector.onTouchEvent(event)) {
-        resetKeyPress(0);
-        mDiscardEvent = true;
-        return true;
-      }
-    }
-
     switch (event.getAction()) {
       case MotionEvent.ACTION_DOWN:
         resetKeyPress(0);
@@ -630,7 +688,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
               mSkv.onKeyPress(x - mSkvPosInContainer[0], y - mSkvPosInContainer[1], mLongPressTimer,
                   false);
         }
-        beginKeyGesture(x, y);
+        beginKeyGesture(x, y, mSoftKeyDown);
         break;
 
       case MotionEvent.ACTION_MOVE:
@@ -648,21 +706,22 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
         SoftKeyboardView skv = inKeyboardView(x, y, mSkvPosInContainer);
         if (null != skv) {
-          SoftKey previousKey = mSoftKeyDown;
           if (skv != mSkv) {
             mSkv = skv;
-            mSoftKeyDown = mSkv.onKeyPress(x - mSkvPosInContainer[0], y - mSkvPosInContainer[1],
+            SoftKey pressed = mSkv.onKeyPress(
+                x - mSkvPosInContainer[0], y - mSkvPosInContainer[1],
                 mLongPressTimer, true);
-          } else if (null != skv) {
-            if (null != mSkv) {
-              mSoftKeyDown = mSkv.onKeyMove(x - mSkvPosInContainer[0], y - mSkvPosInContainer[1]);
-              if (null == mSoftKeyDown) {
-                mDiscardEvent = true;
-              }
+            if (null != pressed) mSoftKeyDown = pressed;
+          } else if (null != mSkv) {
+            SoftKey moved = mSkv.onKeyMove(
+                x - mSkvPosInContainer[0], y - mSkvPosInContainer[1]);
+            if (null != moved) {
+              mSoftKeyDown = moved;
+            } else {
+              // A transient gap or leaving the keyboard rows must not turn
+              // an otherwise valid tap into a discarded touch.
+              resetKeyPress(0);
             }
-          }
-          if (mSoftKeyDown != previousKey) {
-            configureKeyGesture();
           }
         }
         break;
@@ -686,8 +745,17 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
               x - mSkvPosInContainer[0], y - mSkvPosInContainer[1]);
         }
 
+        SoftKey keyToResponse = null != releasedKey ? releasedKey : mSoftKeyDown;
+        // The delete and space keys absorb movement for their gestures; never
+        // let their release point resolve to a neighboring character key.
+        if ((KEY_GESTURE_DELETE == mKeyGesture && !mDeleteSwipeTriggered
+                || KEY_GESTURE_SPACE == mKeyGesture && !mGestureActive)
+            && null != mGestureKey) {
+          keyToResponse = mGestureKey;
+        }
+
         if (!mPopupSkbShow || !mPopupSkbNoResponse) {
-          responseKeyEvent(null != releasedKey ? releasedKey : mSoftKeyDown);
+          responseKeyEvent(keyToResponse);
         }
 
         if (mSkv == mPopupSkbView && !mPopupSkbNoResponse) {
