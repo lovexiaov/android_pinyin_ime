@@ -101,12 +101,14 @@
         android:summary="@string/setting_fuzzy_screen_summary"
         android:persistent="false">
 
+        <PreferenceCategory android:title="@string/setting_fuzzy_master_title">
         <CheckBoxPreference
           android:key="@string/setting_fuzzy_enabled"
           android:title="@string/setting_fuzzy_enabled_title"
           android:summary="@string/setting_fuzzy_enabled_summary"
           android:persistent="true"
           android:defaultValue="true"/>
+        </PreferenceCategory>
 
         <CheckBoxPreference
           android:key="@string/setting_typo_tolerance"

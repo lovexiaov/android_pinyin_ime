@@ -65,6 +65,7 @@
     <string name="setting_fuzzy_screen_key">setting_fuzzy_screen</string>
     <string name="setting_fuzzy_screen_summary">9 组规则 + 拼写容错，按需调教</string>
     <string name="setting_fuzzy_rules_title">方言 / 发音规则</string>
+    <string name="setting_fuzzy_master_title">总开关</string>
     <string name="setting_about_category">关于</string>
     <string name="setting_about_key">setting_about</string>
     <string name="setting_about_title">IMELite</string>
