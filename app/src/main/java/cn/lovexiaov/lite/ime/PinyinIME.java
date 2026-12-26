@@ -1343,8 +1343,10 @@ public class PinyinIME extends InputMethodService {
     bannerLp.topMargin = dp(8);
     mInputRoot.addView(mHintBanner, bannerLp);
 
-    applyBottomInsetPadding(inputView);
-    applyBottomInsetPadding(mToolPanel.getView());
+    // The inset must be claimed on the root input view so the system gesture
+    // navigation bar reserves its own space below the keyboard/tool panel
+    // instead of overlapping the bottom key row.
+    applyBottomInsetPadding(mInputRoot);
     return mInputRoot;
   }
 
