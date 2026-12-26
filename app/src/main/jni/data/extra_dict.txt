@@ -245,3 +245,10 @@
 二维码 500 0 er wei ma
 扫码 450 0 sao ma
 手机支付 400 0 shou ji zhi fu
+
+# --- Polyphone phrase corrections (2026-12-26) ---------------------------
+薄片 800 0 bao pian
+鸡爪 800 0 ji zhua
+爪牙 800 0 zhao ya
+和面 800 0 huo mian
+血淋淋 600 0 xie lin lin
