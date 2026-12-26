@@ -76,6 +76,8 @@ public class PinyinDecoderService extends Service {
   native static boolean nativeImFlushCache();
 
   native static boolean nativeImClearUserDict();
+  native static boolean nativeImPinCandidateLemma(int candId);
+  native static boolean nativeImRemoveCandidateLemma(int candId);
 
   native static int nativeImGetPredictsNum(String fixedStr);
 
@@ -110,6 +112,7 @@ public class PinyinDecoderService extends Service {
   public static final int FUZZY_AN_ANG = 1 << 6;
   public static final int FUZZY_EN_ENG = 1 << 7;
   public static final int FUZZY_IN_ING = 1 << 8;
+  public static final int FUZZY_TYPO_TOLERANCE = 1 << 9;
 
   private final static int MAX_PATH_FILE_LENGTH = 100;
   private static boolean inited = false;
@@ -131,10 +134,15 @@ public class PinyinDecoderService extends Service {
    */
   public static int readFuzzyMask(Context context) {
     SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-    if (!prefs.getBoolean(context.getString(R.string.setting_fuzzy_enabled), true)) {
-      return 0;
-    }
     int mask = 0;
+    // Spelling typo tolerance is independent of the dialect fuzzy-Pinyin
+    // master switch, so it stays active even when fuzzy rules are off.
+    if (prefs.getBoolean(context.getString(R.string.setting_typo_tolerance), true)) {
+      mask |= FUZZY_TYPO_TOLERANCE;
+    }
+    if (!prefs.getBoolean(context.getString(R.string.setting_fuzzy_enabled), true)) {
+      return mask;
+    }
     if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_zh_z), true))
       mask |= FUZZY_ZH_Z;
     if (prefs.getBoolean(context.getString(R.string.setting_fuzzy_ch_c), true))
@@ -393,6 +401,14 @@ public class PinyinDecoderService extends Service {
 
     public int imSyncGetCapacity() {
       return nativeSyncGetCapacity();
+    }
+
+    @Override public boolean imPinCandidateLemma(int candId) {
+      return nativeImPinCandidateLemma(candId);
+    }
+
+    @Override public boolean imRemoveCandidateLemma(int candId) {
+      return nativeImRemoveCandidateLemma(candId);
     }
 
     public boolean clearUserDict() {

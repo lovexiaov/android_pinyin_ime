@@ -49,4 +49,6 @@ interface IPinyinDecoderService {
     void syncClearLastGot();
     int imSyncGetCapacity();
     boolean clearUserDict();
+    boolean imPinCandidateLemma(int candId);
+    boolean imRemoveCandidateLemma(int candId);
 }

@@ -70,10 +70,31 @@
         android:persistent="true"/>
 
       <CheckBoxPreference
+        android:key="@string/setting_digit_superscript_key"
+        android:title="@string/setting_digit_superscript_title"
+        android:summary="@string/setting_digit_superscript_summary"
+        android:defaultValue="true"
+        android:persistent="true"/>
+
+      <CheckBoxPreference
+        android:key="@string/setting_typo_tolerance"
+        android:title="@string/setting_typo_tolerance_title"
+        android:summary="@string/setting_typo_tolerance_summary"
+        android:persistent="true"
+        android:defaultValue="true"/>
+
+      <CheckBoxPreference
+        android:key="@string/setting_space_slide_hint_key"
+        android:title="@string/setting_space_slide_hint_title"
+        android:summary="@string/setting_space_slide_hint_summary"
+        android:defaultValue="true"
+        android:persistent="true"/>
+
+      <CheckBoxPreference
         android:key="@string/setting_auto_collapse_key"
         android:title="@string/setting_auto_collapse_title"
         android:summary="@string/setting_auto_collapse_summary"
-        android:defaultValue="false"
+        android:defaultValue="true"
         android:persistent="true"/>
     </PreferenceCategory>
 

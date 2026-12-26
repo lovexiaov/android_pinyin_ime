@@ -22,6 +22,8 @@
 #include "../include/matrixsearch.h"
 #include "../include/mystdlib.h"
 #include "../include/ngram.h"
+#include "../include/splparser.h"
+#include "../include/spellingtrie.h"
 #include "../include/userdict.h"
 
 namespace ime_pinyin {
@@ -204,6 +206,22 @@ void MatrixSearch::configure_user_dict() {
 void MatrixSearch::flush_cache() {
   if (NULL != user_dict_)
     static_cast<UserDict*>(user_dict_)->flush_to_disk();
+}
+
+bool MatrixSearch::pin_user_lemma(const char16 *word_str, const uint16 *spl_ids,
+                                  uint16 lemma_len) {
+  if (NULL == user_dict_)
+    return false;
+  return static_cast<UserDict*>(user_dict_)->pin_lemma_by_word(
+      word_str, spl_ids, lemma_len);
+}
+
+bool MatrixSearch::remove_user_lemma(const char16 *word_str, const uint16 *spl_ids,
+                                     uint16 lemma_len) {
+  if (NULL == user_dict_)
+    return false;
+  return static_cast<UserDict*>(user_dict_)->remove_lemma_by_word(
+      word_str, spl_ids, lemma_len);
 }
 
 bool MatrixSearch::clear_user_dict() {
@@ -669,6 +687,61 @@ char16* MatrixSearch::get_candidate(size_t cand_id, char16 *cand_str,
   }
 
   return NULL;
+}
+
+bool MatrixSearch::get_candidate_lemma_ids(size_t cand_id, uint16 *word_str,
+                                           uint16 *spl_ids, uint16 *lemma_len,
+                                           size_t max_len) {
+  if (!inited_ || 0 == pys_decoded_len_ || NULL == word_str || NULL == spl_ids
+      || NULL == lemma_len || max_len < 2)
+    return false;
+
+  char16 s[kMaxLemmaSize + 1];
+  char16 *ret = get_candidate(cand_id, s, kMaxLemmaSize + 1);
+  if (NULL == ret)
+    return false;
+  uint16 len = static_cast<uint16>(utf16_strlen(s));
+  if (len == 0 || len >= max_len)
+    return false;
+  utf16_strncpy(word_str, s, len + 1);
+  *lemma_len = len;
+
+  const uint16 *spl_start = NULL;
+  size_t spl_start_len = get_spl_start(spl_start);
+  if (0 == spl_start_len || NULL == spl_start)
+    return false;
+
+  uint16 pos_from = 0;
+  uint16 pos_to = static_cast<uint16>(spl_start_len);
+  if (0 != cand_id) {
+    if (cand_id - 1 >= lpi_total_)
+      return false;
+    pos_from = static_cast<uint16>(spl_start[fixed_hzs_]);
+    pos_to = static_cast<uint16>(spl_start[fixed_hzs_ + lpi_items_[cand_id - 1].lma_len]);
+  }
+  if (pos_to <= pos_from || pos_to - pos_from > kMaxLemmaSize)
+    return false;
+
+  char py_seg[(kMaxLemmaSize * (kMaxPinyinSize + 1)) + 1];
+  size_t py_len = 0;
+  for (uint16 pos = pos_from; pos < pos_to; pos++) {
+    uint16 splid = spl_id_[pos];
+    if (splid == 0 || splid >= SpellingTrie::get_instance().get_spelling_num())
+      return false;
+    const char *sp = SpellingTrie::get_instance().get_spelling_str(splid);
+    if (NULL == sp) return false;
+    size_t sp_len = strlen(sp);
+    if (py_len + sp_len > (kMaxLemmaSize * (kMaxPinyinSize + 1))) return false;
+    memcpy(py_seg + py_len, sp, sp_len);
+    py_len += sp_len;
+  }
+  py_seg[py_len] = '\0';
+  bool last_is_pre = false;
+  uint16 spl_id_num = spl_parser_->splstr_to_idxs(
+      py_seg, static_cast<uint16>(py_len), spl_ids, NULL, max_len, last_is_pre);
+  if (spl_id_num != len)
+    return false;
+  return true;
 }
 
 void MatrixSearch::update_dict_freq() {

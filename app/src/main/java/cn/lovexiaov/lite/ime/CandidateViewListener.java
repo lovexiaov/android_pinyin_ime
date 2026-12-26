@@ -23,6 +23,8 @@ package cn.lovexiaov.lite.ime;
 public interface CandidateViewListener {
   void onClickChoice(int choiceId);
 
+  void onLongPressChoice(int choiceId);
+
   void onToLeftGesture();
 
   void onToRightGesture();

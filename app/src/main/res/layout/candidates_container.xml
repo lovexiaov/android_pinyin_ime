@@ -156,16 +156,19 @@
     android:layout_alignParentLeft="true"/>
 
   <TextView android:id="@+id/tool_btn"
-    android:layout_width="46dp"
+    android:layout_width="40dp"
     android:layout_height="match_parent"
     android:layout_alignParentRight="true"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp"
+    android:layout_marginRight="4dp"
     android:gravity="center"
     android:singleLine="true"
     android:text="@string/tool_button"
     android:textColor="@color/accent"
-    android:textSize="13sp"
+    android:textSize="12sp"
     android:textStyle="bold"
-    android:background="@drawable/arrow_bg"
+    android:background="@drawable/tool_button_candidate_bg"
     android:clickable="true"
     android:focusable="true"
     android:visibility="gone" />

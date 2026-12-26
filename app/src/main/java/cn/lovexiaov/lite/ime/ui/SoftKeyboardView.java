@@ -25,6 +25,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Vibrator;
 import android.util.AttributeSet;
+import android.view.KeyEvent;
 import android.view.View;
 
 import cn.lovexiaov.lite.ime.R;
@@ -548,10 +549,51 @@ public class SoftKeyboardView extends View {
       mPaint.setTextSize(originalSize);
     }
 
+    // Top-right small digit superscript on Q..P (WeChat-style), when enabled.
+    if (null != keyLabel && keyLabel.length() == 1
+        && Character.isLetter(keyLabel.charAt(0))
+        && Character.isUpperCase(keyLabel.charAt(0))) {
+      String num = softKey.getSwipeUpLabel();
+      if (null != num && num.length() == 1 && Character.isDigit(num.charAt(0))
+          && Settings.isDigitSuperscriptEnabled(getContext())) {
+        float density = getResources().getDisplayMetrics().density;
+        float numSize = Math.max(mNormalKeyTextSize * 0.40f, 8f * density);
+        mPaint.setTextSize(numSize);
+        mPaint.setColor(mSwipeHintColor);
+        float numWidth = mPaint.measureText(num);
+        float numX = softKey.mRight - keyXMargin - 3f * density - numWidth;
+        FontMetricsInt numFm = mPaint.getFontMetricsInt();
+        float numBaseline = softKey.mTop + keyYMargin + 2f * density - numFm.ascent;
+        canvas.drawText(num, numX, numBaseline, mPaint);
+        mPaint.setTextSize(restoreTextSize);
+      }
+    }
+
+    // Subtle left/right slide affordance on the space bar.
+    if (softKey.getKeyCode() == KeyEvent.KEYCODE_SPACE
+        && Settings.isSpaceSlideHintEnabled(getContext())) {
+      float density = getResources().getDisplayMetrics().density;
+      float hintSize = Math.max(mNormalKeyTextSize * 0.55f, 10f * density);
+      mPaint.setTextSize(hintSize);
+      mPaint.setColor(mSwipeHintColor);
+      FontMetricsInt hintFm = mPaint.getFontMetricsInt();
+      float hintBaseline = softKey.mTop + (softKey.height() - (hintFm.ascent + hintFm.descent)) / 2.0f;
+      canvas.drawText("\u2039", softKey.mLeft + 8f * density, hintBaseline, mPaint);
+      float rightWidth = mPaint.measureText("\u203a");
+      canvas.drawText("\u203a", softKey.mRight - 8f * density - rightWidth, hintBaseline, mPaint);
+      mPaint.setTextSize(restoreTextSize);
+    }
+
     // Small top-center hint (WeChat-style) for the character produced by
-    // swiping up on the key.
+    // swiping up on the key. Suppressed on Q..P when the top-right digit
+    // superscript is already shown, to avoid duplicate numerals.
     String swipeLabel = softKey.getSwipeUpLabel();
-    if (null != swipeLabel && swipeLabel.length() > 0) {
+    boolean digitSuperscriptShown = null != keyLabel && keyLabel.length() == 1
+        && Character.isUpperCase(keyLabel.charAt(0))
+        && null != swipeLabel && swipeLabel.length() == 1
+        && Character.isDigit(swipeLabel.charAt(0))
+        && Settings.isDigitSuperscriptEnabled(getContext());
+    if (null != swipeLabel && swipeLabel.length() > 0 && !digitSuperscriptShown) {
       float density = getResources().getDisplayMetrics().density;
       float hintSize = Math.max(mNormalKeyTextSize * 0.42f, 8f * density);
       mPaint.setTextSize(hintSize);

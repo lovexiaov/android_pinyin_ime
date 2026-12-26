@@ -45,7 +45,7 @@ public class Environment {
    * The height of the candidates area for portrait mode. It is relative to
    * screen height.
    */
-  private static final float CANDIDATES_AREA_HEIGHT_RATIO_PORTRAIT = 0.054f;
+  private static final float CANDIDATES_AREA_HEIGHT_RATIO_PORTRAIT = 0.046f;
 
   /**
    * The height of the candidates area for landscape mode. It is relative to

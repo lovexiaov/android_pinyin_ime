@@ -40,7 +40,7 @@
 
     <!-- Candidate strip -->
     <color name="candidate_color">#ff4b5565</color>
-    <color name="candidate_first_color">#ff0f172a</color>
+    <color name="candidate_first_color">#ff1d4ed8</color>
     <color name="active_candidate_color">#ff1d4ed8</color>
     <color name="recommended_candidate_color">#ff2563eb</color>
     <color name="footnote_color">#ff778196</color>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WeChat-style soft accent pill for the candidate-row tool entry. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_pressed="true">
+    <shape android:shape="rectangle">
+      <solid android:color="@color/key_background_pressed" />
+      <corners android:radius="9dp" />
+    </shape>
+  </item>
+  <item>
+    <shape android:shape="rectangle">
+      <solid android:color="@color/key_background_accent" />
+      <corners android:radius="9dp" />
+    </shape>
+  </item>
+</selector>

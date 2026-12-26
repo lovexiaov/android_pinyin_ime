@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMELite UI / UX 交互原型 v2</title>
+<style>
+  :root {
+    --page: #eef1f6;
+    --card: #ffffff;
+    --ink: #1e2430;
+    --ink-2: #4b5565;
+    --muted: #778196;
+    --line: #e2e7ef;
+    --accent: #2563eb;
+    --accent-deep: #1d4ed8;
+    --accent-soft: #d7e5ff;
+    --key-bg: #eeeff3;
+    --key-fn: #e2e7f0;
+    --key-pressed: #bfd3fa;
+    --danger: #dc2626;
+    --warm: #ffc857;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--page); }
+  body {
+    margin: 0; color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC",
+      "Microsoft YaHei", "Segoe UI", sans-serif;
+    line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 24px 72px; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; flex-wrap: wrap; }
+  .eyebrow { color: var(--accent); font-weight: 700; letter-spacing: .12em; font-size: 12px; text-transform: uppercase; }
+  h1 { margin: 6px 0 6px; font-size: 30px; letter-spacing: -.02em; }
+  .sub { color: var(--ink-2); margin: 0; font-size: 14px; max-width: 720px; }
+  .badge { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; font-weight: 600; }
+
+  .layout { display: grid; grid-template-columns: 392px 1fr; gap: 26px; align-items: start; }
+  .stage { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 22px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+  .stage-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .stage-head h2 { margin: 0; font-size: 16px; }
+  .stage-head .hint { font-size: 12px; color: var(--muted); }
+
+  /* ---------- Phone frame ---------- */
+  .phone {
+    width: 348px; height: 668px; margin: 0 auto;
+    background: #fff; border: 8px solid #1e2430; border-radius: 34px;
+    overflow: hidden; position: relative; display: flex; flex-direction: column;
+    box-shadow: 0 14px 36px rgba(15,23,42,.16);
+  }
+  .status {
+    height: 26px; flex: none; background: #fff; color: var(--ink);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-size: 11px; font-weight: 600;
+  }
+  .status .icons { display: flex; gap: 5px; align-items: center; font-size: 10px; }
+  .app-area {
+    flex: 1; min-height: 0; background: #f8fafc; padding: 12px 14px;
+    overflow: hidden; display: flex; flex-direction: column; gap: 10px;
+  }
+  .app-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; justify-content: space-between; }
+  .app-title small { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .field-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .text-field {
+    min-height: 44px; background: #fff; border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px; font-size: 15px; color: var(--ink);
+    display: flex; align-items: center; gap: 1px; flex-wrap: wrap;
+    cursor: text; box-shadow: 0 1px 2px rgba(15,23,42,.03);
+  }
+  .text-field.focused { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+  .caret { width: 2px; height: 18px; background: var(--accent); animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .field-placeholder { color: #a4adbe; }
+  .app-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 12px; font-size: 12px; color: var(--ink-2);
+  }
+  .app-card b { color: var(--ink); display: block; margin-bottom: 2px; font-size: 13px; }
+  .app-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .app-chips span { background: #f1f5f9; border-radius: 999px; padding: 3px 9px; font-size: 11px; color: var(--ink-2); }
+
+  /* ---------- IME panel ---------- */
+  /* 固定输入法区总高：与「状态条 48 + 键盘 194 + 系统导航 30」一致，
+     切换工具面板 / 设置页时保持不变，对应 PinyinIME.showToolPanel() 的 pageHeight。 */
+  .ime {
+    flex: none; height: 272px; background: var(--key-bg);
+    border-top: 1px solid #dfe4ec; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .ime.compact { height: 224px; }
+  #kbView { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  .status-bar { height: 48px; background: #f6f7fa; position: relative; overflow: hidden; }
+  .status-bar.collapsed { height: 0; transition: height .2s ease; }
+  .status-bar:not(.collapsed) { transition: height .2s ease; }
+
+  .quickbar {
+    position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 3px 4px; gap: 2px; background: #f6f7fa;
+  }
+  .quick-item {
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    border-radius: 9px; color: var(--ink-2); font-size: 12px; font-weight: 500;
+    cursor: pointer; user-select: none; transition: background .12s, transform .1s;
+  }
+  .quick-item:hover { background: #e9edf5; }
+  .quick-item:active, .quick-item.pressed { background: var(--accent-soft); color: var(--accent); transform: scale(.97); }
+  .quick-item svg { width: 17px; height: 17px; flex: none; }
+
+  .candbar {
+    position: absolute; inset: 0; display: none; align-items: center;
+    padding: 4px 6px; gap: 4px; background: #ffffff;
+    border-bottom: 1px solid #edf0f5;
+  }
+  .candbar.show { display: flex; }
+  .composing {
+    flex: none; max-width: 84px; height: 36px;
+    display: flex; align-items: center; padding: 0 10px; border-radius: 18px;
+    background: var(--accent-soft); color: var(--accent-deep); font-size: 14px;
+    font-weight: 600; letter-spacing: .02em; overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .cand-scroll {
+    flex: 1; min-width: 0; height: 100%; display: flex; align-items: center;
+    gap: 0; overflow-x: auto; scrollbar-width: none; padding: 0 2px;
+  }
+  .cand-scroll::-webkit-scrollbar { display: none; }
+  .cand {
+    flex: none; min-width: 38px; height: 38px; padding: 0 10px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 400; color: var(--ink); cursor: pointer;
+    transition: background .1s;
+  }
+  .cand:first-child { font-weight: 600; color: var(--accent-deep); }
+  .cand:hover { background: #e9edf5; }
+  .cand.active { background: var(--accent-soft); color: var(--accent-deep); font-weight: 600; }
+  .cand-arrow {
+    flex: none; width: 22px; height: 38px; border-radius: 7px;
+    display: none; align-items: center; justify-content: center;
+    color: var(--ink-2); font-size: 13px; cursor: pointer;
+  }
+  .cand-arrow.show { display: flex; }
+  .cand-more {
+    flex: none; width: 34px; height: 36px; border-radius: 9px;
+    background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .cand-more:active { background: var(--accent-soft); }
+
+  /* ---------- Keyboard ---------- */
+  .kb { padding: 5px 3px 6px; display: flex; flex-direction: column; gap: 5px; }
+  .kb-row { display: flex; gap: 3px; justify-content: center; }
+  .key {
+    flex: 1; height: 42px; border-radius: 7px; background: #fff;
+    color: var(--ink); font-size: 17px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center; position: relative;
+    user-select: none; cursor: pointer; box-shadow: 0 1px 0 rgba(15,23,42,.08);
+    transition: background .08s, transform .06s;
+  }
+  .key:active, .key.pressed { background: var(--key-pressed); transform: scale(.96); }
+  .key.fn { background: var(--key-fn); font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  .key.fn svg { width: 20px; height: 20px; }
+  .key.accent { background: var(--accent); color: #fff; }
+  .key.accent:active { background: var(--accent-deep); }
+  .key.wide { flex: 2.6; font-size: 13px; }
+  .key.half { flex: 1.35; }
+  .key .num {
+    position: absolute; top: 2px; right: 5px; font-size: 8.5px;
+    color: var(--muted); font-weight: 500; letter-spacing: 0;
+  }
+  .key .slide-hint {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    font-size: 10px; color: #a8b2c4; font-weight: 400;
+  }
+  .key .slide-hint.l { left: 7px; }
+  .key .slide-hint.r { right: 7px; }
+  .nav-bar {
+    height: 30px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px; color: var(--ink-2); font-size: 11px; background: var(--key-bg);
+    border-top: 1px solid #e2e7ef;
+  }
+  .nav-bar .nav-btn {
+    display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+    padding: 4px 6px; border-radius: 6px; user-select: none;
+  }
+  .nav-bar .nav-btn:hover { background: #e2e7f0; }
+  .nav-bar .nav-btn:active { background: var(--key-pressed); }
+  .nav-bar .nav-key { font-size: 12px; font-weight: 700; color: var(--ink); }
+  .nav-bar .pill { width: 64px; height: 3px; border-radius: 3px; background: #b9c2d1; }
+
+  /* ---------- Tool panel ---------- */
+  .tool-panel {
+    display: none; flex-direction: column; position: absolute; inset: 0;
+    background: #fff; z-index: 5;
+  }
+  .tool-panel.show { display: flex; }
+  .tool-tabs {
+    display: flex; align-items: center; gap: 4px; padding: 8px 10px 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tool-back {
+    width: 34px; height: 34px; flex: none; border-radius: 9px; background: #f1f5f9;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink-2);
+  }
+  .tool-tab {
+    flex: 1; height: 34px; border-radius: 9px; display: flex; align-items: center;
+    justify-content: center; font-size: 12px; color: var(--ink-2); cursor: pointer;
+  }
+  .tool-tab.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .tool-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+  .tool-row {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 44px; padding: 8px 10px; background: #f8fafc; border: 1px solid var(--line);
+    border-radius: 10px; font-size: 13px; cursor: pointer;
+  }
+  .tool-row:hover { background: #eef3fb; }
+  .tool-row .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tool-row .tag { font-size: 10px; color: var(--accent); background: var(--accent-soft); padding: 1px 6px; border-radius: 999px; }
+  .tool-row .act { font-size: 11px; color: var(--muted); flex: none; }
+  .tool-row .act.danger:hover { color: var(--danger); }
+  .tool-empty { text-align: center; color: var(--muted); font-size: 12px; padding: 36px 18px; }
+  .tool-empty b { display: block; color: var(--ink-2); font-size: 13px; margin-bottom: 6px; }
+  .emoji-grid { flex: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .emoji-cell {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    background: #f8fafc; border: 1px solid var(--line); border-radius: 9px;
+    font-size: 19px; cursor: pointer;
+  }
+  .emoji-cell:hover { background: var(--accent-soft); }
+  .tool-footer { padding: 7px 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .tool-footer button { border: 0; background: none; color: var(--danger); font-size: 11px; cursor: pointer; font-weight: 600; }
+
+  /* ---------- Settings screen ---------- */
+  .settings-screen {
+    display: none; flex-direction: column; position: absolute;
+    top: 26px; left: 0; right: 0; bottom: 0;
+    background: #f3f5f9; z-index: 10;
+  }
+  .settings-screen.show { display: flex; }
+  .settings-top {
+    height: 42px; flex: none; background: #fff; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 14px; font-weight: 700;
+  }
+  .settings-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 10px 24px; display: flex; flex-direction: column; gap: 12px;
+    scrollbar-width: thin; scrollbar-color: #c6cdd9 transparent;
+  }
+  .settings-scroll::-webkit-scrollbar { width: 4px; }
+  .settings-scroll::-webkit-scrollbar-thumb { background: #c6cdd9; border-radius: 4px; }
+  /* flex 纵向滚动容器里子项必须禁止收缩，否则内容超高时卡片被压扁而非产生滚动 */
+  .group { flex: none; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .group-title { padding: 9px 12px 5px; font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+  .pref {
+    min-height: 44px; padding: 8px 12px; display: flex; align-items: center;
+    justify-content: space-between; gap: 10px; border-top: 1px solid #f0f2f6; cursor: pointer;
+  }
+  .pref:first-of-type { border-top: 0; }
+  .pref .label { font-size: 13px; color: var(--ink); }
+  .pref .desc { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .pref .val { font-size: 11.5px; color: var(--ink-2); flex: none; }
+  .switch { width: 34px; height: 19px; border-radius: 999px; background: #cbd5e1; position: relative; flex: none; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; width: 15px; height: 15px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { left: 17px; }
+  .pref.danger .label { color: var(--danger); }
+
+  /* ---------- Toast / Balloon ---------- */
+  .toast {
+    position: absolute; left: 18px; right: 18px; bottom: 178px;
+    background: #1e2430; color: #fff; border-radius: 10px; padding: 9px 12px;
+    font-size: 12px; display: none; align-items: center; justify-content: space-between;
+    box-shadow: 0 6px 18px rgba(15,23,42,.25); z-index: 20;
+  }
+  .toast.show { display: flex; }
+  .toast button { border: 0; background: none; color: #93c5fd; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .ime-picker {
+    position: absolute; left: 10px; right: 10px; bottom: 34px;
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(15,23,42,.22); padding: 6px;
+    display: none; z-index: 22;
+  }
+  .ime-picker.show { display: block; }
+  .ime-picker .p-title { font-size: 10.5px; color: var(--muted); padding: 4px 8px 6px; font-weight: 600; }
+  .ime-picker .p-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: 9px; font-size: 12px; cursor: pointer;
+  }
+  .ime-picker .p-item:hover { background: #f1f5f9; }
+  .ime-picker .p-item.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .balloon {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 196px;
+    background: #1e2430; color: #fff; border-radius: 10px; padding: 8px 12px;
+    font-size: 11.5px; white-space: nowrap; display: none; z-index: 21;
+    box-shadow: 0 6px 18px rgba(15,23,42,.25);
+  }
+  .balloon.show { display: block; }
+  .balloon::after { content:""; position:absolute; left:50%; bottom:-5px; transform:translateX(-50%); border-left:5px solid transparent; border-right:5px solid transparent; border-top:5px solid #1e2430; }
+
+  /* ---------- Right panel ---------- */
+  .panel { display: flex; flex-direction: column; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(15,23,42,.03); }
+  .card h2 { margin: 0 0 4px; font-size: 17px; }
+  .card .desc { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+  .state-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line); background: #f8fafc; color: var(--ink-2);
+    border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all .12s;
+  }
+  .chip:hover { border-color: #b9c9e8; }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .toggle-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .toggle-row label { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+  .toggle-row input { accent-color: var(--accent); }
+  .spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .spec-box { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; background: #fafcff; }
+  .spec-box b { display: block; font-size: 12px; color: var(--ink); margin-bottom: 3px; }
+  .spec-box span { font-size: 11.5px; color: var(--ink-2); }
+  .note-list { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); display: grid; gap: 7px; }
+  .note-list b { color: var(--ink); }
+  .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; background: #f1f5f9; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+  .log {
+    background: #0f172a; color: #cbd5e1; border-radius: 12px; padding: 12px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    line-height: 1.65; max-height: 148px; overflow-y: auto; margin: 0;
+  }
+  .log .t { color: #64748b; }
+  .log .k { color: #93c5fd; }
+  .palette { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .swatch { display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 5px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; color: var(--ink-2); background: #fff; }
+  .swatch i { width: 15px; height: 15px; border-radius: 50%; display: block; border: 1px solid rgba(15,23,42,.08); }
+  .flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-2); }
+  .flow span { background: #f1f5f9; border: 1px solid var(--line); padding: 5px 9px; border-radius: 8px; }
+  .flow em { font-style: normal; color: var(--accent); font-weight: 700; }
+  footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: 12px; }
+  a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .stage { order: 1; }
+    .panel { order: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">IMELite · Interactive Prototype</div>
+      <h1>IMELite UI / UX 交互原型 v2</h1>
+      <p class="sub">对应设计方案 <a href="ime-ui-ux-design.md">doc/ime-ui-ux-design.md</a>。可直接点击屏幕键盘、切换状态或按实体键盘输入拼音，体验「候选态常驻工具入口」「数字上标」「手势提示」「分组设置」等 P0–P2 改动。</p>
+    </div>
+    <span class="badge">720×1280 基准 · 离线自用</span>
+  </header>
+
+  <div class="layout">
+    <!-- ============ LEFT: PHONE ============ -->
+    <div class="stage">
+      <div class="stage-head">
+        <h2>交互预览</h2>
+        <span class="hint">点字段聚焦 · 支持实体键盘</span>
+      </div>
+      <div class="phone" id="phone">
+        <div class="status"><span>23:12</span><span class="icons">3G ▮▮▮ 100%</span></div>
+        <div class="app-area">
+          <div class="app-title">消息编辑 <small>IMELite 演示宿主</small></div>
+          <div class="field-label">输入框</div>
+          <div class="text-field focused" id="field">
+            <span id="fieldText"></span><span class="caret" id="caret"></span><span class="field-placeholder" id="placeholder">点这里开始输入…</span>
+          </div>
+          <div class="app-card">
+            <b>为什么做这版改版</b>
+            把「候选条 / 快捷栏」统一为单一状态条：空闲时四快捷项直达，输入拼音时保留「工具」入口，不再因打字而锁死剪贴板与常用语。
+          </div>
+          <div class="app-chips">
+            <span>纯离线</span><span>无云同步</span><span>≈1.6 MB</span><span>minSdk 19</span>
+          </div>
+        </div>
+
+        <div class="ime" id="ime">
+          <!-- Status bar: quickbar / candidate bar -->
+          <div class="status-bar" id="statusBar">
+            <div class="quickbar" id="quickbar">
+              <div class="quick-item" data-quick="clipboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                剪贴
+              </div>
+              <div class="quick-item" data-quick="phrases">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                常用语
+              </div>
+              <div class="quick-item" data-quick="emoji">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                表情
+              </div>
+              <div class="quick-item" data-quick="settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                设置
+              </div>
+            </div>
+            <div class="candbar" id="candbar">
+              <div class="composing" id="composing">nihao</div>
+              <div class="cand-scroll" id="candScroll"></div>
+              <div class="cand-arrow" id="candPrev">‹</div>
+              <div class="cand-arrow" id="candNext">›</div>
+              <div class="cand-more" id="candMore" title="打开工具面板（不丢拼音）">工具</div>
+            </div>
+          </div>
+
+          <!-- Keyboard / Tool / Settings layered -->
+          <div id="kbView">
+            <div class="kb" id="keyboard"></div>
+            <div class="nav-bar" id="navBar">
+              <div class="nav-btn" data-nav="back"><span class="nav-key">◀</span> 返回</div>
+              <div class="pill" title="手势条"></div>
+              <div class="nav-btn" data-nav="switch"><span class="nav-key">⌨</span> 切换输入法</div>
+            </div>
+          </div>
+          <div class="tool-panel" id="toolPanel">
+            <div class="tool-tabs">
+              <div class="tool-back" id="toolBack" title="返回键盘">←</div>
+              <div class="tool-tab active" data-tab="clipboard">剪贴</div>
+              <div class="tool-tab" data-tab="phrases">常用语</div>
+              <div class="tool-tab" data-tab="emoji">表情</div>
+              <div class="tool-tab" data-tab="edit">编辑</div>
+            </div>
+            <div class="tool-body" id="toolBody"></div>
+            <div class="tool-footer"><span id="toolFooterInfo">本地保存 · 最近 40 条</span><button id="toolClear">清空</button></div>
+          </div>
+          <div class="balloon" id="balloon">上滑清空 · 下滑撤销 · 左滑删词</div>
+          <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastAction" style="display:none">撤销</button></div>
+          <div class="ime-picker" id="imePicker">
+            <div class="p-title">选择输入法</div>
+            <div class="p-item active" data-ime="IMELite">IMELite（当前） <span>✓</span></div>
+            <div class="p-item" data-ime="系统键盘">系统键盘</div>
+            <div class="p-item" data-ime="微信输入法">微信输入法</div>
+          </div>
+        </div>
+        <div class="settings-screen" id="settingsScreen"></div>
+      </div>
+    </div>
+
+    <!-- ============ RIGHT: CONTROLS & SPEC ============ -->
+    <div class="panel">
+      <div class="card">
+        <h2>状态切换</h2>
+        <p class="desc">一键直达各关键状态，或直接在左侧手机里操作。</p>
+        <div class="state-row" id="stateButtons">
+          <button class="chip active" data-state="idle">空闲态（四快捷栏）</button>
+          <button class="chip" data-state="candidate">拼音候选态</button>
+          <button class="chip" data-state="symbols">数字 / 符号页</button>
+          <button class="chip" data-state="clipboard">工具 · 剪贴</button>
+          <button class="chip" data-state="phrases">工具 · 常用语</button>
+          <button class="chip" data-state="emoji">工具 · 表情</button>
+          <button class="chip" data-state="settings">分组设置页</button>
+        </div>
+        <div class="toggle-row">
+          <label><input type="checkbox" id="optNum" checked> Q~P 数字上标</label>
+          <label><input type="checkbox" id="optSlide" checked> 空格滑移提示</label>
+          <label><input type="checkbox" id="optCollapse"> 空闲自动收起顶部栏</label>
+          <label><input type="checkbox" id="optNumColors" checked> 显示色板</label>
+        </div>
+      </div>
+
+      <div class="card" id="paletteCard">
+        <h2>设计 Token</h2>
+        <p class="desc">沿用现有浅色键帽 + 蓝色强调色板，仅补充语义分层。</p>
+        <div class="palette">
+          <span class="swatch"><i style="background:#eeeff3"></i>#EEF0F3 键盘底</span>
+          <span class="swatch"><i style="background:#ffffff"></i>#FFFFFF 键帽</span>
+          <span class="swatch"><i style="background:#e2e7f0"></i>#E2E7F0 功能键</span>
+          <span class="swatch"><i style="background:#bfd3fa"></i>#BFD3FA 按下</span>
+          <span class="swatch"><i style="background:#2563eb"></i>#2563EB 强调</span>
+          <span class="swatch"><i style="background:#1e2430"></i>#1E2430 主文字</span>
+          <span class="swatch"><i style="background:#778196"></i>#778196 次要文字</span>
+          <span class="swatch"><i style="background:#dc2626"></i>#DC2626 危险</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>P0–P2 原型对应点</h2>
+        <div class="spec-grid">
+          <div class="spec-box"><b>状态条同容器双形态</b><span>空闲四快捷项 / 候选态拼音串＋候选＋常驻「工具」，候选出现不再锁死入口。</span></div>
+          <div class="spec-box"><b>候选区 48px / 19sp</b><span>对应方案 0.046 屏高＋20sp 候选字，消除「大条配小字」。</span></div>
+          <div class="spec-box"><b>数字上标可开关</b><span>Q~P 右上角 1..0，减少一次符号键盘切换；右侧可即时关闭。</span></div>
+          <div class="spec-box"><b>手势可见可反悔</b><span>删除键帽保持干净，首次点按气泡提示「上滑清空 · 下滑撤销 · 左滑删词」；空格键 ‹ › 指示滑光标。</span></div>
+          <div class="spec-box"><b>工具面板统一命名</b><span>剪贴 / 常用语 / 表情 / 编辑，触控高度 ≥40dp，支持置顶与二次确认清空。</span></div>
+          <div class="spec-box"><b>设置页分组卡片</b><span>输入手感 / 输入习惯 / 本地数据 / 关于；模糊音 9 组收进二级页。</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>建议体验路径</h2>
+        <ol class="note-list">
+          <li><b>拼音候选 → 工具：</b>在左侧依次点 <span class="kbd">n i h a o</span>，再点右端「工具」，选一条剪贴内容上屏，观察返回后状态。</li>
+          <li><b>数字上标：</b>点字母右上角小数字，或关闭「Q~P 数字上标」对比。</li>
+          <li><b>删除手势：</b>点删除键弹出提示气泡；上滑清空后下滑删除键撤销，键帽内无小字。</li>
+          <li><b>底行顺序：</b>符 · 123 · 空格 · 中/EN · 发送；「符」进符号页，「123」进数字页，ALT 在两者间切换。</li>
+          <li><b>分组设置：</b>点空闲栏「设置」，切换模糊音二级页、单手模式与空闲收起。</li>
+        </ol>
+        <div class="flow" style="margin-top:14px">
+          <span>空闲态</span><em>→</em><span>拼音编码</span><em>→</em><span>候选态</span><em>→</em><span>工具面板</span><em>→</em><span>上屏 / 返回</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>交互日志</h2>
+        <p class="desc">记录状态迁移，方便逐项验收。</p>
+        <pre class="log" id="log"></pre>
+      </div>
+    </div>
+  </div>
+
+  <footer>IMELite UI/UX 设计方案 v2 配套原型 · 纯前端单文件，无外部依赖 · <a href="ime-ui-ux-design.md">查看完整设计方案</a></footer>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+
+  const CANDIDATES = {
+    '': ['你','好','呢','泥','拟','尼','腻','逆','年','那'],
+    'n': ['你','年','那','呢','能','拿','内','难','南','女'],
+    'ni': ['你','呢','泥','拟','尼','腻','逆','妮','倪','霓'],
+    'nih': ['你好',' NIH','你后','你很'],
+    'niha': ['你好','你哈','你孩'],
+    'nihao': ['你好','你号','你豪','你好啊','你好呀','你候'],
+    'wo': ['我','握','窝','沃','卧','喔',' wo','ovel'],
+    'wox': ['我想','我学','我写','我信'],
+    'zh': ['这','中','知','之','只','直','主','着','真','整'],
+    'sh': ['是','上','说','时','事','手','少','设','深','身'],
+  };
+
+  const CLIPBOARD = [
+    { text: '明天下午三点开会，记得带笔记本', pin: true },
+    { text: '收件人：marco@example.com', pin: false },
+    { text: 'https://z.weixin.qq.com/', pin: false },
+    { text: '纯离线、无联网、无云同步', pin: false },
+    { text: '键盘高度：标准 / 单手模式：关闭', pin: false },
+  ];
+  const PHRASES = [
+    { text: '好的，马上处理', code: 'hdmcl' },
+    { text: '稍等，我看一下', code: 'sdwkyx' },
+    { text: '收到，谢谢！', code: 'sdxx' },
+    { text: '这个方案我同意', code: 'zgfawty' },
+  ];
+  const EMOJIS = ['😀','😂','🥰','😍','🤔','👍','👌','🙏','🎉','🔥','❤️','✅','💪','😅','😭','😎','✨','🚀','☕','🌟','🤝','😂','🙌','💡','📌','🍀','😴','🤯','🥳','💬','👀','🎯'];
+
+  const state = {
+    view: 'idle',       // idle | candidate | numbers | symbols | clipboard | phrases | emoji | settings | fuzzy
+    currentIme: 'IMELite',
+    composing: '',
+    committed: '',
+    fieldFocused: true,
+    showNumbers: true,
+    showSlide: true,
+    autoCollapse: false,
+    shift: 0,           // 0 off, 1 once, 2 lock
+    toolTab: 'clipboard',
+    prefs: {
+      sound: true, vibrate: false, prediction: true, autoCap: true,
+      doubleSpace: true, oneHand: 'off', height: '标准(1.0)', autoCollapse: false,
+      fuzzyEnabled: true, zh_z: true, ch_c: true, sh_s: true, n_l: true,
+      f_h: false, r_l: false, an_ang: true, en_eng: true, in_ing: true
+    },
+    lastCleared: null,
+    gestureHintShown: false,
+  };
+
+  let logSeq = 0;
+  function log(msg) {
+    const el = $('#log');
+    const line = document.createElement('div');
+    line.innerHTML = `<span class="t">[${String(++logSeq).padStart(2,'0')}]</span> <span class="k">${msg}</span>`;
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+  }
+  function toast(msg, undo = false) {
+    $('#toastMsg').textContent = msg;
+    $('#toastAction').style.display = undo ? '' : 'none';
+    $('#toast').classList.add('show');
+    clearTimeout(toast._t);
+    if (!undo) toast._t = setTimeout(() => $('#toast').classList.remove('show'), 2200);
+  }
+
+  function renderField() {
+    $('#fieldText').textContent = state.committed;
+    $('#placeholder').style.display = state.committed ? 'none' : '';
+    $('#field').classList.toggle('focused', state.fieldFocused);
+  }
+
+  function candsFor(str) {
+    if (CANDIDATES[str]) return CANDIDATES[str];
+    if (str.length >= 2) return [str, str + '的', '拼音', '候选', '输入', '离线', '键盘'];
+    return [];
+  }
+
+  function renderStatusBar() {
+    const bar = $('#statusBar');
+    const isCand = state.view === 'candidate';
+    const isTool = ['clipboard','phrases','emoji'].includes(state.view);
+    const collapsed = state.autoCollapse && !isCand && !isTool && state.view !== 'numbers' && state.view !== 'symbols' && state.view !== 'settings';
+
+    bar.classList.toggle('collapsed', collapsed);
+    $('#ime').classList.toggle('compact', collapsed);
+    $('#quickbar').style.display = isCand ? 'none' : '';
+    $('#candbar').classList.toggle('show', isCand);
+
+    if (isCand) {
+      $('#composing').textContent = state.composing || '拼音';
+      const list = candsFor(state.composing);
+      $('#candScroll').innerHTML = list.map((c, i) =>
+        `<div class="cand ${i===0?'active':''}" data-cand="${c}">${c}</div>`).join('');
+      $('#candPrev').classList.toggle('show', list.length > 6);
+      $('#candNext').classList.toggle('show', list.length > 6);
+    }
+  }
+
+  const ROWS_EN = [
+    [['Q','1'],['W','2'],['E','3'],['R','4'],['T','5'],['Y','6'],['U','7'],['I','8'],['O','9'],['P','0']],
+    [['A'],['S'],['D'],['F'],['G'],['H'],['J'],['K'],['L']],
+    [['⇧','fn'],['Z'],['X'],['C'],['V'],['B'],['N'],['M'],['⌫','fn']],
+  ];
+  const ROWS_SYM = [
+    [['@'],['#'],['¥'],['%'],['&'],['*'],['('],[')'],['-'],['+']],
+    [['"'],[':'],[';'],['/'],['?'],['!'],['~'],['·'],['='],['\\']],
+    [['ALT','fn'],['！'],['“'],['”'],['：'],['；'],['，'],['？'],['⌫','fn']],
+  ];
+  const ROWS_NUM = [
+    [['1'],['2'],['3'],['4'],['5'],['6'],['7'],['8'],['9'],['0']],
+    [['@'],['#'],['￥'],['%'],['&quot;'],['*'],['—'],['、'],['('],[')']],
+    [['ALT','fn'],['！'],['“'],['”'],['：'],['；'],['，'],['？'],['⌫','fn']],
+  ];
+
+  function renderKeyboard() {
+    const isNumpage = state.view === 'numbers';
+    const isSympage = state.view === 'symbols';
+    const rows = isNumpage ? ROWS_NUM : (isSympage ? ROWS_SYM : ROWS_EN);
+    let html = '';
+    rows.forEach((row, ri) => {
+      html += '<div class="kb-row">';
+      if (ri === 1 && !isNumpage && !isSympage) html += '<div style="flex:.45"></div>';
+      row.forEach(([label, tag]) => {
+        let cls = 'key';
+        let inner = label;
+        if (tag === 'fn') {
+          cls += ' fn';
+          if (label === '⇧' && state.shift > 0) cls += ' accent';
+          if (label === 'ALT' && (state.view === 'sym1alt' || state.view === 'sym2alt')) cls += ' accent';
+          if (label === '⌫') inner = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>';
+        } else if (!isNumpage && !isSympage && state.showNumbers && /^[A-Z]$/.test(label) && ri === 0) {
+          inner = `${state.shift ? label : label.toLowerCase()}<span class="num">${tag}</span>`;
+        } else if (!isNumpage && !isSympage && /^[A-Z]$/.test(label)) {
+          inner = state.shift ? label : label.toLowerCase();
+        }
+        const dataKey = label;
+        html += `<div class="${cls}" data-key="${dataKey}">${inner}</div>`;
+      });
+      if (ri === 1 && !isNumpage && !isSympage) html += '<div style="flex:.45"></div>';
+      html += '</div>';
+    });
+
+    // Bottom row: 符 · 123 · 空格 · 中/EN · 发送 (按用户确认的顺序)
+    const slide = state.showSlide ? '<span class="slide-hint l">‹</span><span class="slide-hint r">›</span>' : '';
+    html += `<div class="kb-row">
+      <div class="key fn" data-key="symbols">${isSympage ? '中 符' : '符'}</div>
+      <div class="key fn" data-key="123">${isNumpage ? 'ABC' : '123'}</div>
+      <div class="key wide" data-key="space">${slide}空格</div>
+      <div class="key fn" data-key="lang">${state.composing ? '中' : '中/EN'}</div>
+      <div class="key fn" data-key="enter">发送</div>
+    </div>`;
+    $('#keyboard').innerHTML = html;
+  }
+
+  function renderToolPanel() {
+    $$('.tool-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === state.toolTab));
+    const body = $('#toolBody');
+    const tab = state.toolTab;
+    if (tab === 'clipboard') {
+      $('#toolFooterInfo').textContent = `本地保存 · ${CLIPBOARD.length} / 40 条`;
+      body.innerHTML = CLIPBOARD.map((c, i) =>
+        `<div class="tool-row" data-commit="${c.text.replace(/"/g,'&quot;')}">
+           <span class="txt">${c.text}</span>${c.pin?'<span class="tag">置顶</span>':''}
+           <span class="act" data-pin="${i}">${c.pin?'取消':'置顶'}</span>
+           <span class="act danger" data-del="${i}">删除</span>
+         </div>`).join('');
+    } else if (tab === 'phrases') {
+      $('#toolFooterInfo').textContent = `本地保存 · ${PHRASES.length} / 200 条`;
+      body.innerHTML = PHRASES.map((p, i) =>
+        `<div class="tool-row" data-commit="${p.text}">
+           <span class="txt">${p.text}</span><span class="tag">${p.code}</span>
+           <span class="act danger" data-delp="${i}">删除</span>
+         </div>`).join('');
+    } else if (tab === 'emoji') {
+      $('#toolFooterInfo').textContent = '最近使用 21 个 · 分类可横滚';
+      body.innerHTML = `<div class="emoji-grid">` +
+        EMOJIS.map(e => `<div class="emoji-cell" data-commit="${e}">${e}</div>`).join('') + '</div>';
+    } else {
+      $('#toolFooterInfo').textContent = '编辑操作 · 光标与选区';
+      body.innerHTML = [
+        ['全选','selectAll'],['复制','copy'],['粘贴剪贴板','paste'],['撤销上一步','undoEdit']
+      ].map(([t,a]) => `<div class="tool-row" data-edit="${a}"><span class="txt">${t}</span><span class="act">›</span></div>`).join('');
+    }
+  }
+
+  const PREF_GROUPS = [
+    ['输入手感', [
+      ['sound','按键声音','开启','switch'],
+      ['vibrate','按键震动','关闭','switch'],
+      ['height','键盘高度','标准 (1.0)','value'],
+      ['oneHand','单手模式','关闭','value'],
+      ['autoCollapse','空闲自动收起顶部栏','给应用多留一行空间','switch'],
+    ]],
+    ['输入习惯', [
+      ['prediction','联想输入','开启','switch'],
+      ['autoCap','句首自动大写','英文输入时生效','switch'],
+      ['doubleSpace','双击空格输入句号','插入“.”与空格','switch'],
+      ['fuzzy','模糊音','9 组规则 ›','value'],
+    ]],
+    ['本地数据', [
+      ['clearClip','清空剪贴板历史',`${CLIPBOARD.length} 条 · 需二次确认`,'danger'],
+      ['clearPhrases','清空常用语',`${PHRASES.length} 条 · 需二次确认`,'danger'],
+      ['clearLearn','清空词库学习数据','仅清本地自造词与学习记录','danger'],
+    ]],
+    ['关于', [
+      ['about','IMELite v2 原型','纯离线 · 无联网 · 无云同步','value'],
+    ]],
+  ];
+
+  function renderSettings() {
+    if (state.view === 'fuzzy') {
+      $('#settingsScreen').innerHTML = `
+        <div class="settings-top"><span style="cursor:pointer" data-settings="back">←</span> 模糊音</div>
+        <div class="settings-scroll">
+          <div class="group"><div class="group-title">总开关</div>
+            ${prefRow('fuzzyEnabled','启用模糊音','按方言习惯放宽拼音匹配','switch')}
+          </div>
+          <div class="group"><div class="group-title">声母 / 韵母</div>
+            ${[['zh_z','z / zh'],['ch_c','c / ch'],['sh_s','s / sh'],['n_l','n / l'],['f_h','f / h'],['r_l','r / l'],['an_ang','an / ang'],['en_eng','en / eng'],['in_ing','in / ing']]
+              .map(([k,label]) => prefRow(k,label,'','switch')).join('')}
+          </div>
+        </div>`;
+      return;
+    }
+    $('#settingsScreen').innerHTML = `
+      <div class="settings-top"><span style="cursor:pointer" data-settings="back">←</span> IMELite 设置</div>
+      <div class="settings-scroll">` +
+      PREF_GROUPS.map(([title, items]) =>
+        `<div class="group"><div class="group-title">${title}</div>` +
+        items.map(([k,label,desc,type]) => prefRow(k,label,desc,type)).join('') + '</div>'
+      ).join('') + '</div>';
+  }
+
+  function prefRow(k, label, desc, type) {
+    let right = '';
+    if (type === 'switch') right = `<div class="switch ${state.prefs[k]?'on':''}" data-pref="${k}"></div>`;
+    else if (type === 'danger') right = `<span class="val" style="color:var(--danger)">清除 ›</span>`;
+    else right = `<span class="val">${desc ? desc + ' ›' : '›'}</span>`;
+    return `<div class="pref ${type==='danger'?'danger':''}" data-prefrow="${k}">
+      <div><div class="label">${label}</div>${desc && type!=='danger' && type!=='value' ? `<div class="desc">${desc}</div>` : ''}</div>
+      ${right}
+    </div>`;
+  }
+
+  function renderAll() {
+    renderField();
+    renderStatusBar();
+    const isTool = ['clipboard','phrases','emoji'].includes(state.view);
+    const isSettings = state.view === 'settings' || state.view === 'fuzzy';
+    if (isTool) state.toolTab = state.view;
+    renderKeyboard();
+    renderToolPanel();
+    renderSettings();
+    $('#kbView').style.display = (isTool || isSettings) ? 'none' : '';
+    $('#toolPanel').classList.toggle('show', isTool);
+    $('#settingsScreen').classList.toggle('show', isSettings);
+    $$('#stateButtons .chip').forEach(c => c.classList.toggle('active', c.dataset.state === state.view));
+    $('#optNum').checked = state.showNumbers;
+    $('#optSlide').checked = state.showSlide;
+    $('#optCollapse').checked = state.autoCollapse;
+    $('#paletteCard').style.display = $('#optNumColors').checked ? '' : 'none';
+  }
+
+  function setView(v, msg) {
+    state.view = v;
+    renderAll();
+    if (msg) log(msg);
+  }
+
+  function commit(text) {
+    state.committed += text;
+    state.composing = '';
+    $('#toast').classList.remove('show');
+    if (['clipboard','phrases','emoji'].includes(state.view)) {
+      setView(state.autoCollapse ? 'idle' : 'idle', `工具上屏「${text}」→ 空闲态`);
+    } else {
+      setView('idle', `上屏「${text}」→ 空闲态`);
+    }
+  }
+
+  function pressKey(key) {
+    if (key === 'symbols') {
+      if (state.view === 'symbols') { setView('idle', '符号页 → 返回拼音键盘'); }
+      else if (state.view === 'numbers') { setView('symbols', '数字页 → 符号页 (ALT)'); }
+      else { setView('symbols', '底行「符」→ 符号页'); }
+      return;
+    }
+    if (key === '123') {
+      if (state.view === 'numbers') { setView('idle', '数字页 → 返回拼音键盘'); }
+      else { setView('numbers', '底行「123」→ 数字 / 符号页'); }
+      return;
+    }
+    if (key === 'ALT') {
+      const next = state.view === 'numbers' ? 'symbols' : 'numbers';
+      setView(next, `ALT 切换符号子页 → ${next}`);
+      return;
+    }
+    if (key === 'lang') { log('切换中 / EN 输入模式'); return; }
+    if (key === 'enter') { commit(state.composing ? candsFor(state.composing)[0] : ''); log('发送 / 回车提交'); return; }
+    if (key === '⇧') {
+      state.shift = (state.shift + 1) % 3;
+      log(`Shift 状态：${['关闭','单次大写','大写锁定'][state.shift]}`);
+      renderKeyboard(); return;
+    }
+    if (key === '⌫') {
+      if (!state.gestureHintShown) {
+        state.gestureHintShown = true;
+        $('#balloon').classList.add('show');
+        setTimeout(() => $('#balloon').classList.remove('show'), 2400);
+        log('首次点删除：气泡提示「上滑清空 · 下滑撤销 · 左滑删词」（键帽无小字）');
+      }
+      if (state.composing) {
+        state.composing = state.composing.slice(0, -1);
+        if (!state.composing) setView('idle', '删除拼音末字符 → 空闲态');
+        else { renderStatusBar(); log(`删除拼音 → ${state.composing}`); }
+      } else if (state.committed) {
+        state.lastCleared = state.committed;
+        state.committed = state.committed.slice(0, -1);
+        renderField();
+        log('删除文本末字符');
+      }
+      return;
+    }
+    if (key === 'space') {
+      if (state.composing) {
+        commit(candsFor(state.composing)[0] || state.composing);
+        log('空格选首候选');
+      } else {
+        state.committed += ' ';
+        renderField();
+        log('空格上屏（左右滑可移动光标）');
+      }
+      return;
+    }
+    // digit superscript
+    if (/^[0-9]$/.test(key)) { state.committed += key; renderField(); log(`数字上标直接输出 ${key}`); return; }
+    // punctuation
+    if (/^[，。、《》「」@#¥%&*()\-+"':;?!~·=\\]$/.test(key)) {
+      state.committed += key; renderField(); log(`符号上屏 ${key}`); return;
+    }
+    if (/^[A-Za-z]$/.test(key)) {
+      const ch = state.shift ? key.toUpperCase() : key.toLowerCase();
+      if (state.shift === 1) state.shift = 0;
+      state.composing += ch;
+      setView('candidate', `输入 ${ch} → 候选态：${state.composing}`);
+      renderKeyboard();
+    }
+  }
+
+  // ---- Event wiring ----
+  $('#field').addEventListener('click', () => { state.fieldFocused = true; renderField(); });
+  $('#quickbar').addEventListener('click', e => {
+    const item = e.target.closest('[data-quick]');
+    if (!item) return;
+    const q = item.dataset.quick;
+    if (q === 'settings') { setView('settings', '快捷栏 → 分组设置页'); return; }
+    setView(q, `快捷栏 → 工具面板（${q}）`);
+  });
+  $('#candScroll').addEventListener('click', e => {
+    const c = e.target.closest('[data-cand]');
+    if (c) commit(c.dataset.cand);
+  });
+  $('#candMore').addEventListener('click', () => {
+    toast('工具面板已打开，拼音编码保留');
+    setView('clipboard', '候选态 → 工具面板（保留拼音编码）');
+  });
+  $('#candPrev').addEventListener('click', () => log('候选翻页 ←'));
+  $('#candNext').addEventListener('click', () => log('候选翻页 →'));
+  $('#keyboard').addEventListener('click', e => {
+    const k = e.target.closest('[data-key]');
+    if (k) pressKey(k.dataset.key);
+  });
+  $('#navBar').addEventListener('click', e => {
+    const b = e.target.closest('[data-nav]');
+    if (!b) return;
+    if (b.dataset.nav === 'back') {
+      $('#imePicker').classList.remove('show');
+      toast('系统「返回」：收起输入法窗口，露出应用内容');
+      log('底部系统「返回」→ requestHideSelf() 收起键盘');
+    } else {
+      $('#imePicker').classList.add('show');
+      log('底部系统「切换输入法」→ 弹出系统输入法选择器');
+    }
+  });
+  $('#imePicker').addEventListener('click', e => {
+    const item = e.target.closest('[data-ime]');
+    if (!item) return;
+    state.currentIme = item.dataset.ime;
+    $$('#imePicker .p-item').forEach(el => {
+      const active = el.dataset.ime === state.currentIme;
+      el.classList.toggle('active', active);
+      el.innerHTML = `${el.dataset.ime}${active ? '（当前） <span>✓</span>' : ''}`;
+    });
+    $('#imePicker').classList.remove('show');
+    toast(`已切换到「${state.currentIme}」`);
+    renderAll();
+    log('切换输入法 → ' + state.currentIme);
+  });
+  $('#toolBack').addEventListener('click', () => {
+    setView(state.composing ? 'candidate' : 'idle', '工具面板 → 返回键盘');
+  });
+  $$('.tool-tab').forEach(t => t.addEventListener('click', () => {
+    state.toolTab = t.dataset.tab;
+    renderToolPanel();
+    log(`工具面板 Tab → ${t.textContent}`);
+  }));
+  $('#toolBody').addEventListener('click', e => {
+    const pin = e.target.closest('[data-pin]');
+    if (pin) {
+      const i = +pin.dataset.pin;
+      CLIPBOARD[i].pin = !CLIPBOARD[i].pin;
+      CLIPBOARD.sort((a,b) => Number(b.pin) - Number(a.pin));
+      renderToolPanel(); log('剪贴条目置顶状态切换'); return;
+    }
+    const del = e.target.closest('[data-del]');
+    if (del) { CLIPBOARD.splice(+del.dataset.del, 1); renderToolPanel(); log('删除剪贴条目'); return; }
+    const delp = e.target.closest('[data-delp]');
+    if (delp) { PHRASES.splice(+delp.dataset.delp, 1); renderToolPanel(); log('删除常用语'); return; }
+    const edit = e.target.closest('[data-edit]');
+    if (edit) { toast(`编辑操作：${edit.closest('.tool-row').textContent.trim()}`); log('编辑操作'); return; }
+    const commitEl = e.target.closest('[data-commit]');
+    if (commitEl) commit(commitEl.dataset.commit);
+  });
+  $('#toolClear').addEventListener('click', () => {
+    if (state.toolTab === 'clipboard') { CLIPBOARD.length = 0; log('二次确认 → 清空剪贴板'); }
+    else if (state.toolTab === 'phrases') { PHRASES.length = 0; log('二次确认 → 清空常用语'); }
+    else { toast('当前页无需清空'); return; }
+    renderToolPanel(); renderSettings();
+  });
+  $('#toastAction').addEventListener('click', () => {
+    if (state.lastCleared !== null) {
+      state.committed = state.lastCleared; state.lastCleared = null;
+      renderField(); $('#toast').classList.remove('show'); log('撤销清空，恢复文本与光标');
+    }
+  });
+  $('#settingsScreen').addEventListener('click', e => {
+    const back = e.target.closest('[data-settings="back"]');
+    if (back) { setView(state.view === 'fuzzy' ? 'settings' : 'idle', '设置页返回'); return; }
+    const sw = e.target.closest('[data-pref]');
+    if (sw) {
+      const k = sw.dataset.pref;
+      state.prefs[k] = !state.prefs[k];
+      if (k === 'autoCollapse') { state.autoCollapse = state.prefs[k]; renderStatusBar(); }
+      renderSettings(); log(`设置 ${k} → ${state.prefs[k] ? '开启' : '关闭'}`); return;
+    }
+    const row = e.target.closest('[data-prefrow]');
+    if (!row) return;
+    const k = row.dataset.prefrow;
+    if (k === 'fuzzy') { setView('fuzzy', '设置 → 模糊音二级页'); return; }
+    if (k === 'height') {
+      const opts = ['紧凑 (0.85)','标准 (1.0)','偏高 (1.15)','大号 (1.3)'];
+      state.prefs.height = opts[(opts.indexOf(state.prefs.height)+1)%opts.length];
+      renderSettings(); log(`键盘高度 → ${state.prefs.height}`); return;
+    }
+    if (k === 'oneHand') {
+      const opts = ['关闭','左手','右手'];
+      state.prefs.oneHand = opts[(opts.indexOf(state.prefs.oneHand)+1)%opts.length];
+      renderSettings(); log(`单手模式 → ${state.prefs.oneHand}`); return;
+    }
+    if (k.startsWith('clear')) {
+      toast('原型中已执行清空（真实实现需二次确认弹窗）');
+      if (k === 'clearClip') CLIPBOARD.length = 0;
+      if (k === 'clearPhrases') PHRASES.length = 0;
+      renderToolPanel(); renderSettings(); log(`本地数据清理 → ${k}`);
+    }
+  });
+  $('#stateButtons').addEventListener('click', e => {
+    const b = e.target.closest('[data-state]');
+    if (!b) return;
+    const s = b.dataset.state;
+    if (s === 'candidate') { state.composing = state.composing || 'nihao'; }
+    if (s === 'idle') state.composing = '';
+    setView(s, `状态切换 → ${b.textContent}`);
+  });
+  $('#optNum').addEventListener('change', e => { state.showNumbers = e.target.checked; renderKeyboard(); log('数字上标 ' + (e.target.checked?'开启':'关闭')); });
+  $('#optSlide').addEventListener('change', e => { state.showSlide = e.target.checked; renderKeyboard(); log('空格滑移指示 ' + (e.target.checked?'开启':'关闭')); });
+  $('#optCollapse').addEventListener('change', e => { state.autoCollapse = e.target.checked; state.prefs.autoCollapse = e.target.checked; renderStatusBar(); renderSettings(); log('空闲自动收起顶部栏 ' + (e.target.checked?'开启':'关闭')); });
+  $('#optNumColors').addEventListener('change', e => { $('#paletteCard').style.display = e.target.checked ? '' : 'none'; });
+
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('input')) return;
+    if (e.key === 'Backspace') { e.preventDefault(); pressKey('⌫'); }
+    else if (e.key === ' ') { e.preventDefault(); pressKey('space'); }
+    else if (e.key === 'Enter') { e.preventDefault(); pressKey('enter'); }
+    else if (/^[a-zA-Z0-9]$/.test(e.key)) { e.preventDefault(); pressKey(e.key); }
+  });
+
+  renderAll();
+  log('原型就绪 · 空闲态（四快捷栏）');
+})();
+</script>
+</body>
+</html>

@@ -2496,6 +2496,39 @@ LemmaIdType UserDict::update_lemma(LemmaIdType lemma_id, int16 delta_count,
   return 0;
 }
 
+bool UserDict::pin_lemma_by_word(const char16 *word_str, const uint16 *spl_ids,
+                                 uint16 lemma_len) {
+  if (is_valid_state() == false || NULL == word_str || NULL == spl_ids)
+    return false;
+  int32 off = locate_in_offsets(const_cast<char16*>(word_str),
+                                  const_cast<uint16*>(spl_ids), lemma_len);
+  if (off == -1)
+    return false;
+  int old_freq = extract_score_freq(scores_[off]);
+  int delta = kUserDictMaxFrequency - old_freq;
+  if (delta > 0) {
+    dict_info_.total_nfreq += delta;
+    scores_[off] = build_score(time(NULL), kUserDictMaxFrequency);
+    if (state_ < USER_DICT_SCORE_DIRTY)
+      state_ = USER_DICT_SCORE_DIRTY;
+#ifdef ___SYNC_ENABLED___
+    queue_lemma_for_sync(ids_[off]);
+#endif
+  }
+  return true;
+}
+
+bool UserDict::remove_lemma_by_word(const char16 *word_str, const uint16 *spl_ids,
+                                    uint16 lemma_len) {
+  if (is_valid_state() == false || NULL == word_str || NULL == spl_ids)
+    return false;
+  int32 off = locate_in_offsets(const_cast<char16*>(word_str),
+                                  const_cast<uint16*>(spl_ids), lemma_len);
+  if (off == -1)
+    return false;
+  return remove_lemma_by_offset_index(off);
+}
+
 size_t UserDict::get_total_lemma_count() {
   return dict_info_.total_nfreq;
 }

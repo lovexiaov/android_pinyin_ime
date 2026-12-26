@@ -27,6 +27,7 @@ import android.util.AttributeSet;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.GestureDetector;
+import android.os.Handler;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -565,7 +566,7 @@ public class CandidateView extends View {
     int clickedItemInPage = mapToItemInPage(x, y);
     switch (event.getAction()) {
       case MotionEvent.ACTION_DOWN:
-      case MotionEvent.ACTION_MOVE:
+        startLongPress(clickedItemInPage, x, y);
         // Highlight the touched candidate right away instead of showing a
         // floating balloon above the keyboard.
         if (clickedItemInPage >= 0 && clickedItemInPage != mActiveCandInPage) {
@@ -575,18 +576,69 @@ public class CandidateView extends View {
         }
         break;
 
+      case MotionEvent.ACTION_MOVE:
+        if (mLongPressItem >= 0) {
+          int slop = 12;
+          if (Math.abs(x - mLongPressX) > slop || Math.abs(y - mLongPressY) > slop) {
+            cancelLongPress();
+          }
+        }
+        if (clickedItemInPage >= 0 && clickedItemInPage != mActiveCandInPage) {
+          mActiveCandInPage = clickedItemInPage;
+          mEnableActiveHighlight = true;
+          invalidate();
+        }
+        break;
+
       case MotionEvent.ACTION_UP:
-        if (clickedItemInPage >= 0) {
+        boolean wasLongPress = mLongPressTriggered;
+        cancelLongPress();
+        if (clickedItemInPage >= 0 && !wasLongPress) {
           invalidate();
           mCvListener.onClickChoice(clickedItemInPage + mDecInfo.mPageStart.get(mPageNo));
         }
         break;
 
       case MotionEvent.ACTION_CANCEL:
+        cancelLongPress();
         break;
     }
     return true;
   }
 
   private int mPaddingLeft, mPaddingRight, mPaddingTop, mPaddingBottom;
+
+  private final Handler mLongPressHandler = new Handler();
+  private Runnable mLongPressTask;
+  private int mLongPressItem = -1;
+  private int mLongPressX;
+  private int mLongPressY;
+  private boolean mLongPressTriggered;
+
+  @Override public void cancelLongPress() {
+    mLongPressHandler.removeCallbacks(mLongPressTask);
+    mLongPressTask = null;
+    mLongPressItem = -1;
+    mLongPressTriggered = false;
+  }
+
+  private void startLongPress(final int itemInPage, final int x, final int y) {
+    cancelLongPress();
+    if (itemInPage < 0 || null == mDecInfo || null == mCvListener) return;
+    mLongPressItem = itemInPage;
+    mLongPressX = x;
+    mLongPressY = y;
+    mLongPressTask = new Runnable() {
+      @Override public void run() {
+        if (mLongPressItem < 0 || null == mDecInfo || null == mCvListener) return;
+        int globalId = mLongPressItem + mDecInfo.mPageStart.get(mPageNo);
+        if (globalId >= 0 && globalId < mDecInfo.mTotalChoicesNum) {
+          mLongPressTriggered = true;
+          mCvListener.onLongPressChoice(globalId);
+        }
+      }
+    };
+    mLongPressHandler.postDelayed(mLongPressTask, 450);
+  }
+
 }

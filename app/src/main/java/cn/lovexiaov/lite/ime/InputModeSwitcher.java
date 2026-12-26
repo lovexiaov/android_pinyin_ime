@@ -58,6 +58,10 @@ public class InputModeSwitcher {
    * User defined key code, used by soft keyboard.
    */
   public static final int USERDEF_KEYCODE_SMILEY_6 = -6;
+  /** Bottom-row "123" key: opens the dedicated numeric page. */
+  public static final int USERDEF_KEYCODE_NUMPAD_7 = -7;
+  /** Bottom-row "符" key: opens the symbol page. */
+  public static final int USERDEF_KEYCODE_SYMPAGE_8 = -8;
 
   /**
    * Bits used to indicate soft keyboard layout. If none bit is set, the
@@ -111,6 +115,9 @@ public class InputModeSwitcher {
    * A kind of soft keyboard layout for date and time fields.
    */
   private static final int MASK_SKB_LAYOUT_DATETIME = 0x80000000;
+
+  /** Dedicated 123 numeric page reached from QWERTY bottom row. */
+  private static final int MASK_SKB_LAYOUT_NUMPAD = 0x90000000;
 
   /**
    * Used to indicate which language the current input mode is in. If the
@@ -217,6 +224,8 @@ public class InputModeSwitcher {
    * Mode for inputing numeric passwords/PINs with a digits-only keypad.
    */
   public static final int MODE_SKB_NUMBER_PIN = MASK_SKB_LAYOUT_NUMBER_PIN;
+  public static final int MODE_SKB_NUMPAD_CN = (MASK_SKB_LAYOUT_NUMPAD | MASK_LANGUAGE_CN);
+  public static final int MODE_SKB_NUMPAD_EN = (MASK_SKB_LAYOUT_NUMPAD | MASK_LANGUAGE_EN);
 
   /**
    * Mode for inputing date/time values with a numeric keypad and separators.
@@ -471,6 +480,8 @@ public class InputModeSwitcher {
         return R.xml.skb_number;
       case MASK_SKB_LAYOUT_NUMBER_PIN:
         return R.xml.skb_number_pin;
+      case MASK_SKB_LAYOUT_NUMPAD:
+        return R.xml.skb_numpad;
       case MASK_SKB_LAYOUT_DATETIME:
         return R.xml.skb_datetime;
     }
@@ -521,7 +532,9 @@ public class InputModeSwitcher {
         newInputMode = MODE_SKB_CHINESE;
       }
     } else if (USERDEF_KEYCODE_SYM_3 == userKey) {
-      if (MODE_SKB_CHINESE == mInputMode) {
+      if (MODE_SKB_NUMPAD_CN == mInputMode || MODE_SKB_NUMPAD_EN == mInputMode) {
+        newInputMode = MODE_SKB_CHINESE;
+      } else if (MODE_SKB_CHINESE == mInputMode) {
         newInputMode = MODE_SKB_SYMBOL1_CN;
       } else if (MODE_SKB_ENGLISH_UPPER == mInputMode || MODE_SKB_ENGLISH_LOWER == mInputMode) {
         newInputMode = MODE_SKB_SYMBOL1_EN;
@@ -570,17 +583,36 @@ public class InputModeSwitcher {
       }
     } else if (USERDEF_KEYCODE_MORE_SYM_5 == userKey) {
       int sym = (MASK_SKB_LAYOUT & mInputMode);
-      if (MASK_SKB_LAYOUT_SYMBOL1 == sym) {
+      if (MASK_SKB_LAYOUT_NUMPAD == sym) {
+        newInputMode = (MODE_SKB_SYMBOL1_CN == mInputMode
+            || MODE_SKB_SYMBOL2_CN == mInputMode)
+            ? MODE_SKB_SYMBOL1_CN : MODE_SKB_SYMBOL1_EN;
+      } else if (MASK_SKB_LAYOUT_SYMBOL1 == sym) {
         sym = MASK_SKB_LAYOUT_SYMBOL2;
+        newInputMode = ((mInputMode & (~MASK_SKB_LAYOUT)) | sym);
       } else {
         sym = MASK_SKB_LAYOUT_SYMBOL1;
+        newInputMode = ((mInputMode & (~MASK_SKB_LAYOUT)) | sym);
       }
-      newInputMode = ((mInputMode & (~MASK_SKB_LAYOUT)) | sym);
     } else if (USERDEF_KEYCODE_SMILEY_6 == userKey) {
       if (MODE_SKB_CHINESE == mInputMode) {
         newInputMode = MODE_SKB_SMILEY;
       } else {
         newInputMode = MODE_SKB_CHINESE;
+      }
+    } else if (USERDEF_KEYCODE_NUMPAD_7 == userKey) {
+      if (MODE_SKB_NUMPAD_CN == mInputMode || MODE_SKB_NUMPAD_EN == mInputMode) {
+        newInputMode = MODE_SKB_CHINESE;
+      } else {
+        newInputMode = (MASK_LANGUAGE_EN == (mInputMode & MASK_LANGUAGE_EN))
+            ? MODE_SKB_NUMPAD_EN : MODE_SKB_NUMPAD_CN;
+      }
+    } else if (USERDEF_KEYCODE_SYMPAGE_8 == userKey) {
+      if (MODE_SKB_SYMBOL1_CN == mInputMode || MODE_SKB_SYMBOL2_CN == mInputMode
+          || MODE_SKB_SYMBOL1_EN == mInputMode || MODE_SKB_SYMBOL2_EN == mInputMode) {
+        newInputMode = MODE_SKB_CHINESE;
+      } else {
+        newInputMode = MODE_SKB_SYMBOL1_CN;
       }
     } else if (USERDEF_KEYCODE_PHONE_SYM_4 == userKey) {
       if (MODE_SKB_PHONE_NUM == mInputMode) {
@@ -940,6 +972,9 @@ public class InputModeSwitcher {
   }
 
   public boolean tryHandleLongPressSwitch(int keyCode) {
+    if (USERDEF_KEYCODE_NUMPAD_7 == keyCode || USERDEF_KEYCODE_SYMPAGE_8 == keyCode) {
+      return true;
+    }
     if (USERDEF_KEYCODE_SHIFT_1 == keyCode) {
       mImeService.toggleShiftCapsFromGesture();
       return true;

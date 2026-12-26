@@ -66,6 +66,12 @@ class UserDict : public AtomDictBase {
 
   LemmaIdType update_lemma(LemmaIdType lemma_id, int16 delta_count,
                            bool selected);
+  /** Raise an existing user lemma's frequency to the maximum so it ranks first. */
+  bool pin_lemma_by_word(const char16 *word_str, const uint16 *spl_ids,
+                         uint16 lemma_len);
+  /** Delete a user lemma by its word and spelling IDs. */
+  bool remove_lemma_by_word(const char16 *word_str, const uint16 *spl_ids,
+                            uint16 lemma_len);
 
   LemmaIdType get_lemma_id(char16 lemma_str[], uint16 splids[],
                            uint16 lemma_len);

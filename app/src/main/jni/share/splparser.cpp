@@ -27,7 +27,7 @@ namespace {
 // The longest spelling accepted by the dictionary is kMaxPinyinSize (6), but
 // the search matrix may probe one character more. Keep some slack.
 const int kMaxFuzzySplLen = kMaxPinyinSize + 2;
-const int kMaxFuzzyVariants = 8;
+const int kMaxFuzzyVariants = 12;
 
 bool AddVariant(char variants[][kMaxFuzzySplLen + 1], int &num,
                 const char *str, int len) {
@@ -42,6 +42,44 @@ bool AddVariant(char variants[][kMaxFuzzySplLen + 1], int &num,
   variants[num][len] = '\0';
   num++;
   return true;
+}
+
+// Bit 9 in the fuzzy mask enables 1-edit typo tolerance (CHIME-style).
+const int kFuzzyTypoTolerance = 1 << 9;
+
+// Adjacent QWERTY keys worth treating as a 1-substitution typo.
+const char kAdjacentKeys[][3] = {
+    "qp", "aw", "ws", "ed", "df", "fg", "gh", "hj", "jk", "kl",
+    "az", "sx", "dc", "fv", "gb", "hn", "jm",
+    "qa", "ws", "ed", "rf", "tg", "yh", "uj", "ik", "op",
+};
+
+void AddTypoVariants(const char *base, int len,
+                     char variants[][kMaxFuzzySplLen + 1], int &num) {
+  if (len <= 0 || len > kMaxFuzzySplLen)
+    return;
+  // 1) Transposition of adjacent letters (e.g. shenem -> shenme).
+  for (int i = 0; i + 1 < len; i++) {
+    if (base[i] == base[i + 1]) continue;
+    char v[kMaxFuzzySplLen + 1];
+    memcpy(v, base, len);
+    v[i] = base[i + 1];
+    v[i + 1] = base[i];
+    v[len] = '\0';
+    AddVariant(variants, num, v, len);
+  }
+  // 2) Substitution with adjacent QWERTY letters.
+  for (int i = 0; i < len; i++) {
+    for (size_t k = 0; k < sizeof(kAdjacentKeys) / sizeof(kAdjacentKeys[0]); k++) {
+      char a = kAdjacentKeys[k][0], b = kAdjacentKeys[k][1];
+      if (base[i] != a && base[i] != b) continue;
+      char v[kMaxFuzzySplLen + 1];
+      memcpy(v, base, len);
+      v[i] = (base[i] == a) ? b : a;
+      v[len] = '\0';
+      AddVariant(variants, num, v, len);
+    }
+  }
 }
 
 bool EndsWith(const char *str, int len, const char *suffix) {
@@ -518,14 +556,18 @@ uint16 SpellingParser::get_splids_parallel(const char *splstr, uint16 str_len,
   char variants[kMaxFuzzyVariants][kMaxFuzzySplLen + 1];
   int variant_num = 0;
   AddVariant(variants, variant_num, base, str_len);
-  AddInitialVariants(base, str_len, fuzzy_mask_, variants, variant_num);
+  if (fuzzy_mask_ & kFuzzyTypoTolerance) {
+    AddTypoVariants(base, str_len, variants, variant_num);
+  }
+  AddInitialVariants(base, str_len, fuzzy_mask_ & ~kFuzzyTypoTolerance,
+                     variants, variant_num);
 
   // Finals are changed on every variant produced so far, so an initial and a
   // final change can be combined in one variant.
   int variants_before_final = variant_num;
   for (int i = 0; i < variants_before_final; i++) {
     AddFinalVariants(variants[i], static_cast<int>(strlen(variants[i])),
-                     fuzzy_mask_, variants, variant_num);
+                     fuzzy_mask_ & ~kFuzzyTypoTolerance, variants, variant_num);
   }
 
   for (int i = 0; i < variant_num; i++) {

@@ -123,9 +123,9 @@ public class ComposingView extends View {
     mHlDrawable = r.getDrawable(R.drawable.composing_hl_bg);
     mCursor = r.getDrawable(R.drawable.composing_area_cursor);
 
-    mStrColor = r.getColor(R.color.composing_color);
-    mStrColorHl = r.getColor(R.color.composing_color_hl);
-    mStrColorIdle = r.getColor(R.color.composing_color_idle);
+    mStrColor = r.getColor(R.color.active_candidate_color);
+    mStrColorHl = r.getColor(R.color.active_candidate_color);
+    mStrColorIdle = r.getColor(R.color.active_candidate_color);
 
     mFontSize = r.getDimensionPixelSize(R.dimen.composing_height);
 

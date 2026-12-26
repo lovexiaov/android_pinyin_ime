@@ -219,6 +219,24 @@ JNIEXPORT jboolean JNICALL nativeImFlushCache(JNIEnv *env, jclass clazz) {
   return JNI_TRUE;
 }
 
+JNIEXPORT jboolean JNICALL nativeImPinCandidateLemma(JNIEnv *env, jclass clazz,
+                                                    jint cand_id) {
+  uint16 word[64], splids[64];
+  uint16 len = 0;
+  if (!im_get_candidate_lemma_ids(cand_id, word, splids, &len, 64))
+    return JNI_FALSE;
+  return im_pin_lemma(word, splids, len) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL nativeImRemoveCandidateLemma(JNIEnv *env, jclass clazz,
+                                                       jint cand_id) {
+  uint16 word[64], splids[64];
+  uint16 len = 0;
+  if (!im_get_candidate_lemma_ids(cand_id, word, splids, &len, 64))
+    return JNI_FALSE;
+  return im_remove_lemma(word, splids, len) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jboolean JNICALL nativeImClearUserDict(JNIEnv *env, jclass clazz) {
   return im_clear_user_dict() ? JNI_TRUE : JNI_FALSE;
 }
@@ -366,6 +384,10 @@ static JNINativeMethod gMethods[] = {
             (void*) nativeImCancelInput },
     { "nativeImFlushCache", "()Z",
             (void*) nativeImFlushCache },
+    { "nativeImPinCandidateLemma", "(I)Z",
+            (void*) nativeImPinCandidateLemma },
+    { "nativeImRemoveCandidateLemma", "(I)Z",
+            (void*) nativeImRemoveCandidateLemma },
     { "nativeImClearUserDict", "()Z",
             (void*) nativeImClearUserDict },
     /* <<----Functions for Pinyin-to-hanzi decoding end------------- */

@@ -61,6 +61,12 @@
     <string name="setting_input_category">输入</string>
     <string name="setting_keyboard_height_key">setting_keyboard_height</string>
     <string name="setting_keyboard_height_title">键盘高度</string>
+    <string name="setting_digit_superscript_key">setting_digit_superscript</string>
+    <string name="setting_digit_superscript_title">字母键数字角标</string>
+    <string name="setting_digit_superscript_summary">在 Q~P 右上角显示 1~0，可上滑直出数字</string>
+    <string name="setting_space_slide_hint_key">setting_space_slide_hint</string>
+    <string name="setting_space_slide_hint_title">空格滑移提示</string>
+    <string name="setting_space_slide_hint_summary">在空格键两端显示 ‹ ›，提示左右滑动移动光标</string>
     <string name="setting_auto_collapse_key">setting_auto_collapse_candidates</string>
     <string name="setting_auto_collapse_title">空闲时自动收起顶部栏</string>
     <string name="setting_auto_collapse_summary">不打字时隐藏候选条与快捷栏，给应用多留一行空间</string>
@@ -88,6 +94,9 @@
     <string name="setting_fuzzy_an_ang_title">an / ang</string>
     <string name="setting_fuzzy_en_eng_title">en / eng</string>
     <string name="setting_fuzzy_in_ing_title">in / ing</string>
+    <string name="setting_typo_tolerance">setting_typo_tolerance</string>
+    <string name="setting_typo_tolerance_title">拼写容错</string>
+    <string name="setting_typo_tolerance_summary">倒置、漏字母或相邻键误触时仍尝试匹配候选（如 shenem → 什么）</string>
 
     <string name="setting_enabled">开启</string>
     <string name="setting_disabled">关闭</string>
@@ -112,6 +121,13 @@
 
     <!-- Tool panel -->
     <string name="tool_button">工具</string>
+    <string name="tool_menu_open_settings">快捷栏设置</string>
+    <string name="hint_delete_gesture">上滑清空 · 下滑撤销 · 左滑删词</string>
+    <string name="candidate_pin_title">候选操作</string>
+    <string name="candidate_pin_first">置顶到首位</string>
+    <string name="candidate_remove">删除词条</string>
+    <string name="hint_candidate_pinned">已置顶到首位</string>
+    <string name="hint_candidate_removed">已删除词条</string>
     <string name="tool_back_to_keyboard">返回键盘</string>
     <string name="quick_settings">设置</string>
     <string name="tool_tab_clipboard">剪贴</string>

@@ -390,6 +390,12 @@ class MatrixSearch {
 
   // Erase all learned user words/frequencies and recreate an empty snapshot.
   bool clear_user_dict();
+  /** Pin an existing user lemma to the top by raising its frequency. */
+  bool pin_user_lemma(const char16 *word_str, const uint16 *spl_ids,
+                      uint16 lemma_len);
+  /** Remove a user lemma by word and spelling IDs. */
+  bool remove_user_lemma(const char16 *word_str, const uint16 *spl_ids,
+                         uint16 lemma_len);
 
   void set_xi_an_switch(bool xi_an_enabled);
 
@@ -436,6 +442,11 @@ class MatrixSearch {
   // Get one candiate string. If full sentence candidate is available, it will
   // be the first one.
   char16* get_candidate(size_t cand_id, char16 *cand_str, size_t max_len);
+
+  /** Resolve a candidate's UTF-16 word and Pinyin spelling IDs. */
+  bool get_candidate_lemma_ids(size_t cand_id, uint16 *word_str,
+                               uint16 *spl_ids, uint16 *lemma_len,
+                               size_t max_len);
 
   // Get the first candiate, which is a "full sentence".
   // retstr_len is not NULL, it will be used to return the string length.

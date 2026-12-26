@@ -77,6 +77,29 @@ extern "C" {
       matrix_search->flush_cache();
   }
 
+  bool im_pin_lemma(const uint16 *word_str, const uint16 *spl_ids,
+                    uint16 lemma_len) {
+    if (NULL == matrix_search)
+      return false;
+    return matrix_search->pin_user_lemma(word_str, spl_ids, lemma_len);
+  }
+
+  bool im_remove_lemma(const uint16 *word_str, const uint16 *spl_ids,
+                       uint16 lemma_len) {
+    if (NULL == matrix_search)
+      return false;
+    return matrix_search->remove_user_lemma(word_str, spl_ids, lemma_len);
+  }
+
+  bool im_get_candidate_lemma_ids(size_t cand_id, uint16 *word_str,
+                                  uint16 *spl_ids, uint16 *lemma_len,
+                                  size_t max_len) {
+    if (NULL == matrix_search)
+      return false;
+    return matrix_search->get_candidate_lemma_ids(
+        cand_id, word_str, spl_ids, lemma_len, max_len);
+  }
+
   bool im_clear_user_dict() {
     if (NULL == matrix_search)
       return false;

@@ -81,6 +81,13 @@ extern "C" {
    * @return true if the user dictionary was cleared and reloaded.
    */
   bool im_clear_user_dict();
+  bool im_pin_lemma(const uint16 *word_str, const uint16 *spl_ids,
+                    uint16 lemma_len);
+  bool im_remove_lemma(const uint16 *word_str, const uint16 *spl_ids,
+                       uint16 lemma_len);
+  bool im_get_candidate_lemma_ids(size_t cand_id, uint16 *word_str,
+                                  uint16 *spl_ids, uint16 *lemma_len,
+                                  size_t max_len);
 
   /**
    * Set the mask of enabled fuzzy Pinyin pairs. See SpellingParser for the

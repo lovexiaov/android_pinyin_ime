@@ -61,37 +61,34 @@
     <key id="3"/>
   </row>
 
+  <!-- Confirmed bottom row: 符 │ 123 │ 空格 │ 中/EN │ 发送 -->
   <row row_id="@string/toggle_row_cn">
-    <key id="4"/>
-    <key id="12"/>
-    <key id="11"/>
+    <key code="-8" label="符" key_type="1" width="15%p"/>
+    <key code="-7" label="123" key_type="1" width="15%p"/>
     <key code="62" label="空格" key_type="5" width="29%p"/>
     <key id="10"/>
     <key id="1"/>
   </row>
 
   <row row_id="@string/toggle_row_en" start_pos_y="75%p">
-    <key id="4"/>
-    <key id="12"/>
-    <key id="11"/>
+    <key code="-8" label="符" key_type="1" width="15%p"/>
+    <key code="-7" label="123" key_type="1" width="15%p"/>
     <key code="62" label="空格" key_type="5" width="29%p"/>
     <key id="10"/>
     <key id="1"/>
   </row>
 
   <row row_id="@string/toggle_row_uri" start_pos_y="75%p">
-    <key id="4"/>
+    <key code="-8" label="符" key_type="1" width="15%p"/>
     <key label="/" key_type="1" width="11%p"/>
-    <key id="11"/>
     <key code="62" label="空格" key_type="5" width="29%p"/>
     <key id="10"/>
     <key id="1"/>
   </row>
 
   <row row_id="@string/toggle_row_emailaddress" start_pos_y="75%p">
-    <key id="4"/>
+    <key code="-8" label="符" key_type="1" width="15%p"/>
     <key label="\@" key_type="1" width="11%p"/>
-    <key id="11"/>
     <key code="62" label="空格" key_type="5" width="29%p"/>
     <key id="10"/>
     <key id="1"/>

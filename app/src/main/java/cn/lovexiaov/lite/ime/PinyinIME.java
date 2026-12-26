@@ -169,6 +169,8 @@ public class PinyinIME extends InputMethodService {
 
   /** Unified tool panel (clipboard / phrases / emoji). */
   private ToolPanel mToolPanel;
+  private String mSavedComposingBeforeTool;
+  private ImeState mSavedImeStateBeforeTool;
 
   /** Root of the input view, used to overlay transient hints. */
   private FrameLayout mInputRoot;
@@ -190,6 +192,7 @@ public class PinyinIME extends InputMethodService {
   }
 
   private DeleteUndoState mLastCleared;
+  private boolean mDeleteGestureHintShown;
   private long mLastClearedTime;
 
   private static final long USER_DICT_FLUSH_INTERVAL_MS = 30000L;
@@ -906,6 +909,7 @@ public class PinyinIME extends InputMethodService {
       return;
     }
 
+    removePhraseCandidates();
     mImeState = ImeState.STATE_IDLE;
     mDecInfo.reset();
 
@@ -1093,8 +1097,21 @@ public class PinyinIME extends InputMethodService {
 
     mLastCleared = null;
     int keyCode = sKey.getKeyCode();
+    if (KeyEvent.KEYCODE_DEL == keyCode && !mDeleteGestureHintShown) {
+      mDeleteGestureHintShown = true;
+      showHintBanner(R.string.hint_delete_gesture);
+    }
     if (KEYCODE_CLIPBOARD == keyCode) {
       showToolPanel();
+      return;
+    }
+    if (InputModeSwitcher.USERDEF_KEYCODE_NUMPAD_7 == keyCode
+        || InputModeSwitcher.USERDEF_KEYCODE_SYMPAGE_8 == keyCode) {
+      updateIcon(mInputModeSwitcher.switchModeForUserKey(keyCode));
+      resetToIdleState(false);
+      mSkbContainer.updateInputMode();
+      updateCandidatesVisibility();
+      syncEnglishSentenceCase();
       return;
     }
     // The bottom-row smiley key opens the emoji panel directly. Sensitive
@@ -1194,6 +1211,8 @@ public class PinyinIME extends InputMethodService {
     if (mEnvironment.needDebug()) {
       Log.d(TAG, "Candidates window is shown. Parent = " + mCandidatesContainer);
     }
+
+    injectPhraseCandidates();
 
     updateCandidatesVisibility();
     if (null != mSkbContainer) mSkbContainer.requestLayout();
@@ -1477,7 +1496,131 @@ public class PinyinIME extends InputMethodService {
     }
   }
 
+  /** Shows pin / remove actions for a long-pressed candidate. */
+  private void showCandidateLongPressMenu(final int choiceId) {
+    if (null == mDecInfo || choiceId < 0 || choiceId >= mDecInfo.mCandidatesList.size()) return;
+    final String candidate = mDecInfo.getCandidate(choiceId);
+    if (null == candidate || candidate.length() == 0) return;
+    AlertDialog.Builder builder = new AlertDialog.Builder(this);
+    builder.setTitle(getString(R.string.candidate_pin_title) + "：" + candidate);
+    builder.setItems(new CharSequence[] {
+        getString(R.string.candidate_pin_first),
+        getString(R.string.candidate_remove) },
+        new DialogInterface.OnClickListener() {
+          @Override public void onClick(DialogInterface dialog, int which) {
+            dialog.dismiss();
+            if (0 == which) {
+              pinCandidate(choiceId);
+            } else {
+              removeCandidate(choiceId);
+            }
+          }
+        });
+    builder.setNegativeButton(android.R.string.cancel, null);
+    showDialogWithImeToken(builder);
+  }
+
+  private void showDialogWithImeToken(AlertDialog.Builder builder) {
+    AlertDialog dialog = builder.create();
+    if (null != mSkbContainer && dialog.getWindow() != null) {
+      WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
+      lp.token = mSkbContainer.getWindowToken();
+      lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+      dialog.getWindow().setAttributes(lp);
+      dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+    dialog.show();
+  }
+
+  private void pinCandidate(int choiceId) {
+    if (null == mDecInfo || null == mDecInfo.mIPinyinDecoderService) return;
+    try {
+      if (mDecInfo.mIPinyinDecoderService.imPinCandidateLemma(choiceId)) {
+        showHintBanner(R.string.hint_candidate_pinned);
+        flushUserDictionary(true);
+        mDecInfo.resetCandidates();
+        if (mDecInfo.length() > 0) {
+          mDecInfo.chooseDecodingCandidate(-1);
+          showCandidateWindow(true);
+        }
+      } else {
+        showHintBanner("该词尚不在个人词库中，先选一次即可置顶");
+      }
+    } catch (RemoteException e) {
+      Log.w(TAG, "Unable to pin candidate", e);
+    }
+  }
+
+  private void removeCandidate(int choiceId) {
+    if (null == mDecInfo || null == mDecInfo.mIPinyinDecoderService) return;
+    try {
+      if (mDecInfo.mIPinyinDecoderService.imRemoveCandidateLemma(choiceId)) {
+        showHintBanner(R.string.hint_candidate_removed);
+        flushUserDictionary(true);
+        mDecInfo.resetCandidates();
+        if (mDecInfo.length() > 0) {
+          mDecInfo.chooseDecodingCandidate(-1);
+          showCandidateWindow(true);
+        }
+      } else {
+        showHintBanner("无法删除系统内置词");
+      }
+    } catch (RemoteException e) {
+      Log.w(TAG, "Unable to remove candidate", e);
+    }
+  }
+
+  /** Inject phrase hits at the front of the candidate row for quick commit. */
+  private void injectPhraseCandidates() {
+    removePhraseCandidates();
+    if (null == mDecInfo || ImeState.STATE_IDLE == mImeState
+        || ImeState.STATE_PREDICT == mImeState
+        || ImeState.STATE_APP_COMPLETION == mImeState
+        || mDecInfo.mCandidatesList.isEmpty()) return;
+    String composing = mDecInfo.getComposingStr();
+    if (null == composing || composing.length() < 2) return;
+    List<String> hits = PhraseCandidateMatcher.match(
+        PhraseStore.getInstance(this).getPhrases(), composing);
+    if (hits.isEmpty()) return;
+    int limit = Math.min(hits.size(), PhraseCandidateMatcher.MAX_HITS);
+    for (int i = limit - 1; i >= 0; i--) {
+      mDecInfo.mCandidatesList.add(0, hits.get(i));
+    }
+    mPhraseCandidateCount = limit;
+    mDecInfo.mTotalChoicesNum += limit;
+    // Shift page boundaries so the injected items appear on page 0.
+    for (int i = 0; i < mDecInfo.mPageStart.size(); i++) {
+      mDecInfo.mPageStart.set(i, mDecInfo.mPageStart.get(i) + limit);
+    }
+    mDecInfo.mPageStart.set(0, 0);
+  }
+
+  /** Removes previously injected phrase candidates before a new decode. */
+  private void removePhraseCandidates() {
+    if (mPhraseCandidateCount <= 0 || null == mDecInfo) return;
+    for (int i = 0; i < mPhraseCandidateCount; i++) {
+      if (!mDecInfo.mCandidatesList.isEmpty()) mDecInfo.mCandidatesList.remove(0);
+    }
+    mDecInfo.mTotalChoicesNum = Math.max(0, mDecInfo.mTotalChoicesNum - mPhraseCandidateCount);
+    for (int i = 0; i < mDecInfo.mPageStart.size(); i++) {
+      mDecInfo.mPageStart.set(i, Math.max(0, mDecInfo.mPageStart.get(i) - mPhraseCandidateCount));
+    }
+    mPhraseCandidateCount = 0;
+  }
+
+  private int mPhraseCandidateCount;
+
   private void onChoiceTouched(int activeCandNo) {
+    if (activeCandNo >= 0 && activeCandNo < mPhraseCandidateCount
+        && null != mDecInfo && activeCandNo < mDecInfo.mCandidatesList.size()) {
+      String phrase = mDecInfo.getCandidate(activeCandNo);
+      if (null != phrase) {
+        mPhraseCandidateCount = 0;
+        commitResultText(phrase);
+        resetToIdleState(false);
+        return;
+      }
+    }
     if (mImeState == ImeState.STATE_COMPOSING) {
       changeToStateInput(true);
     } else if (mImeState == ImeState.STATE_INPUT || mImeState == ImeState.STATE_PREDICT) {
@@ -1514,6 +1657,9 @@ public class PinyinIME extends InputMethodService {
 
   private void showToolPanel(int tab) {
     if (null == mSkbContainer || null == mInputRoot) return;
+    final String savedComposing = (null != mDecInfo && mDecInfo.length() > 0)
+        ? mDecInfo.getComposingStr() : null;
+    final ImeState savedImeState = mImeState;
     resetToIdleState(false);
     if (null == mToolPanel) {
       mToolPanel = new ToolPanel(this);
@@ -1550,6 +1696,8 @@ public class PinyinIME extends InputMethodService {
     }
     if (null != mInputView) mInputView.setVisibility(View.GONE);
     mInputRoot.requestLayout();
+    mSavedComposingBeforeTool = savedComposing;
+    mSavedImeStateBeforeTool = savedImeState;
   }
 
   /** Closes the tool page and restores the keyboard in the same footprint. */
@@ -1561,9 +1709,33 @@ public class PinyinIME extends InputMethodService {
       updateCandidatesVisibility();
       if (null != mCandidatesContainer && ImeState.STATE_IDLE == mImeState
           && mDecInfo.length() == 0) {
-        mCandidatesContainer.showQuickBar();
+        if (mSavedComposingBeforeTool != null && mSavedComposingBeforeTool.length() > 0
+            && null != mDecInfo.mIPinyinDecoderService) {
+          // Restore the composing session interrupted by the tool panel so the
+          // user can continue choosing candidates without retyping.
+          try {
+            mDecInfo.reset();
+            mDecInfo.addSplChar('a', true);
+            mDecInfo.mSurface.delete(0, mDecInfo.mSurface.length());
+            mDecInfo.mCursorPos = 0;
+            for (int i = 0; i < mSavedComposingBeforeTool.length(); i++) {
+              mDecInfo.addSplChar(mSavedComposingBeforeTool.charAt(i), false);
+            }
+            mDecInfo.chooseDecodingCandidate(-1);
+            mImeState = mSavedImeStateBeforeTool == null
+                ? ImeState.STATE_INPUT : mSavedImeStateBeforeTool;
+            showCandidateWindow(true);
+          } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to restore composing after tool panel", e);
+            mCandidatesContainer.showQuickBar();
+          }
+        } else {
+          mCandidatesContainer.showQuickBar();
+        }
       }
     }
+    mSavedComposingBeforeTool = null;
+    mSavedImeStateBeforeTool = null;
   }
 
   /** Commits text picked from the tool panel. */
@@ -1824,8 +1996,12 @@ public class PinyinIME extends InputMethodService {
 
   /** Shows a short transient hint inside the keyboard area. */
   private void showHintBanner(int textRes) {
+    showHintBanner(getString(textRes));
+  }
+
+  private void showHintBanner(CharSequence text) {
     if (null == mHintBanner) return;
-    mHintBanner.setText(textRes);
+    mHintBanner.setText(text);
     mHintBanner.setVisibility(View.VISIBLE);
     mHintBanner.bringToFront();
     mHintBanner.removeCallbacks(mHideHintRunnable);
@@ -1877,7 +2053,8 @@ public class PinyinIME extends InputMethodService {
     builder.setNegativeButton(android.R.string.cancel, null);
     CharSequence itemSettings = getString(R.string.ime_settings_activity_name);
     CharSequence itemInputMethod = getString(R.string.inputMethod);
-    builder.setItems(new CharSequence[] { itemSettings, itemInputMethod },
+    builder.setItems(new CharSequence[] { itemSettings,
+            getString(R.string.tool_menu_open_settings), itemInputMethod },
         new DialogInterface.OnClickListener() {
 
           public void onClick(DialogInterface di, int position) {
@@ -1887,6 +2064,9 @@ public class PinyinIME extends InputMethodService {
                 launchSettings();
                 break;
               case 1:
+                showToolPanel(ToolPanel.TAB_CLIPBOARD);
+                break;
+              case 2:
                 //                            InputMethodManager.peekInstance()
                 //                                    .showInputMethodPicker();
                 break;
@@ -1956,6 +2136,10 @@ public class PinyinIME extends InputMethodService {
       if (choiceId >= 0) {
         mIme.onChoiceTouched(choiceId);
       }
+    }
+
+    public void onLongPressChoice(int choiceId) {
+      mIme.showCandidateLongPressMenu(choiceId);
     }
 
     public void onToLeftGesture() {

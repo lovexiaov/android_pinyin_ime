@@ -39,6 +39,10 @@ public class Settings {
   public static final String KEY_DOUBLE_SPACE = "setting_double_space_period";
   /** Preference key for one-handed keyboard alignment. */
   public static final String KEY_ONE_HANDED = "setting_one_handed";
+  /** Preference key for Q..P digit superscripts. */
+  public static final String KEY_DIGIT_SUPERSCRIPT = "setting_digit_superscript";
+  /** Preference key for the subtle space-bar cursor-slide hint. */
+  public static final String KEY_SPACE_SLIDE_HINT = "setting_space_slide_hint";
 
   public static final int ONE_HANDED_OFF = 0;
   public static final int ONE_HANDED_LEFT = 1;
@@ -65,10 +69,22 @@ public class Settings {
     return ONE_HANDED_OFF;
   }
 
-  public static boolean isAutoCollapseCandidates(Context context) {
-    if (null == context) return false;
+  public static boolean isDigitSuperscriptEnabled(Context context) {
+    if (null == context) return true;
     return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
-        .getBoolean(KEY_AUTO_COLLAPSE, false);
+        .getBoolean(KEY_DIGIT_SUPERSCRIPT, true);
+  }
+
+  public static boolean isSpaceSlideHintEnabled(Context context) {
+    if (null == context) return true;
+    return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+        .getBoolean(KEY_SPACE_SLIDE_HINT, true);
+  }
+
+  public static boolean isAutoCollapseCandidates(Context context) {
+    if (null == context) return true;
+    return PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+        .getBoolean(KEY_AUTO_COLLAPSE, true);
   }
 
   public static String getKeyboardHeightValue(Context context) {
