@@ -50,6 +50,8 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
    * previous touch event.
    */
   private final int mMoveTolerance;
+  /** Slop (px) allowed before a tap on a plain character key follows the finger. */
+  private final int mTapKeySlopPx;
 
   /**
    * If this member is true, PopupWindow is used to show on-key highlight
@@ -213,6 +215,7 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
     float density = context.getResources().getDisplayMetrics().density;
     mMoveTolerance = Math.max(6, Math.round(4f * density));
+    mTapKeySlopPx = Math.max(18, Math.round(10f * density));
     mMinGesturePx = Math.max(1, Math.round(20f * density));
     mTapCancelSlopPx = Math.max(mMoveTolerance * 2, Math.round(12f * density));
     mBalloonPopup = new BalloonHint(context, this, MeasureSpec.AT_MOST);
@@ -679,6 +682,8 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
         mWaitForTouchUp = true;
         mDiscardEvent = false;
+        mXLast = x;
+        mYLast = y;
 
         mSkv = null;
         mSoftKeyDown = null;
@@ -692,15 +697,29 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
         break;
 
       case MotionEvent.ACTION_MOVE:
-        if (x < 0 || x >= getWidth() || y < 0 || y >= getHeight()) {
-          break;
-        }
         if (mDiscardEvent) {
           resetKeyPress(0);
           break;
         }
 
         if (mPopupSkbShow && mPopupSkbNoResponse) {
+          break;
+        }
+
+        // Plain character keys are anchored to ACTION_DOWN: during fast
+        // typing, a few pixels of finger drift or lift angle must NOT switch
+        // to a neighboring key or drop the tap. Only deliberate gestures
+        // (handled above) or a real slide into another key re-target.
+        if (KEY_GESTURE_NONE == mKeyGesture && null != mSoftKeyDown
+            && null != mGestureKey && mSoftKeyDown == mGestureKey) {
+          float dxTap = x - mGestureDownX;
+          float dyTap = y - mGestureDownY;
+          if (Math.abs(dxTap) <= mTapKeySlopPx && Math.abs(dyTap) <= mTapKeySlopPx) {
+            break;
+          }
+        }
+
+        if (x < 0 || x >= getWidth() || y < 0 || y >= getHeight()) {
           break;
         }
 
@@ -727,22 +746,27 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
         break;
 
       case MotionEvent.ACTION_UP:
+        mWaitForTouchUp = false;
         if (mDiscardEvent) {
           resetKeyPress(0);
           cancelKeyGesture();
           break;
         }
 
-        mWaitForTouchUp = false;
-
         // The view which got the {@link MotionEvent#ACTION_DOWN} event is
         // always used to handle this event. Resolve the key at the release
         // point as well, so a tap that drifts a few pixels across a key edge
         // still produces input instead of being dropped.
         SoftKey releasedKey = null;
-        if (null != mSkv) {
+        if (null != mSkv && (KEY_GESTURE_NONE != mKeyGesture
+            || Math.abs(x - mGestureDownX) > mTapKeySlopPx
+            || Math.abs(y - mGestureDownY) > mTapKeySlopPx)) {
           releasedKey = mSkv.onKeyRelease(
               x - mSkvPosInContainer[0], y - mSkvPosInContainer[1]);
+        } else if (null != mSkv) {
+          // A normal tap: clear press highlight without re-resolving the
+          // release coordinate to a different key.
+          mSkv.resetKeyPress(0);
         }
 
         SoftKey keyToResponse = null != releasedKey ? releasedKey : mSoftKeyDown;
