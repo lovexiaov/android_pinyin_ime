@@ -21,10 +21,37 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
 
 public class PhraseCandidateMatcherTest {
+  @Test public void firstThreeCharsPinyinTriggersPhrase() {
+    Map<Character, String[]> table = new HashMap<Character, String[]>();
+    table.put('好', new String[] {"hao"});
+    table.put('的', new String[] {"de"});
+    table.put('马', new String[] {"ma"});
+    table.put('上', new String[] {"shang"});
+    table.put('处', new String[] {"chu"});
+    table.put('理', new String[] {"li"});
+    PhraseCandidateMatcher.setHanziPinyinForTest(table);
+    try {
+      List<String> phrases = Arrays.asList("好的马上处理", "马上处理", "你好吗");
+      assertEquals(Arrays.asList("好的马上处理"),
+          PhraseCandidateMatcher.match(phrases, "haodema"));
+      assertEquals(Arrays.asList("马上处理"),
+          PhraseCandidateMatcher.match(phrases, "mashang"));
+      assertTrue(PhraseCandidateMatcher.matchKeys("好的马上处理").contains("hao"));
+      assertTrue(PhraseCandidateMatcher.matchKeys("好的马上处理").contains("haodema"));
+      assertTrue(PhraseCandidateMatcher.matchKeys("好的马上处理").size() <= 8);
+    } finally {
+      PhraseCandidateMatcher.setHanziPinyinForTest(null);
+    }
+  }
+
   @Test public void customCodeMatchesPrefix() {
     List<String> phrases = Arrays.asList("vmail -> marco@example.com", "好的马上处理", "稍等我看一下");
     assertEquals("vmail", PhraseCandidateMatcher.matchKey("vmail -> marco@example.com"));

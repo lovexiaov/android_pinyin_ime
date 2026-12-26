@@ -246,6 +246,7 @@ public class PinyinIME extends InputMethodService {
     }
     super.onCreate();
 
+    PhraseCandidateMatcher.init(this);
     startPinyinDecoderService();
     mImEn = new EnglishInputProcessor();
     Settings.getInstance(PreferenceManager.getDefaultSharedPreferences(getApplicationContext()));

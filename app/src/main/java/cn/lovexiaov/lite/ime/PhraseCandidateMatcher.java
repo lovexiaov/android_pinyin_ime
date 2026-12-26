@@ -16,8 +16,17 @@
 
 package cn.lovexiaov.lite.ime;
 
+import android.content.Context;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Matches user-defined common phrases (常用语) against the composing Pinyin
@@ -30,7 +39,38 @@ public class PhraseCandidateMatcher {
   /** Maximum number of phrase hits injected into the candidate row. */
   public static final int MAX_HITS = 3;
 
+  private static Map<Character, String[]> sHanziPinyin;
+
   private PhraseCandidateMatcher() {}
+
+  /** Loads the compact Hanzi-to-Pinyin table from raw resources once. */
+  public static synchronized void init(Context context) {
+    if (null != sHanziPinyin || null == context) return;
+    Map<Character, String[]> map = new HashMap<Character, String[]>();
+    InputStream is = context.getResources().openRawResource(R.raw.hanzi_pinyin);
+    BufferedReader reader = null;
+    try {
+      reader = new BufferedReader(new InputStreamReader(is, Charset.forName("UTF-8")));
+      String line;
+      while (null != (line = reader.readLine())) {
+        int eq = line.indexOf('=');
+        if (eq != 1) continue;
+        char ch = line.charAt(0);
+        String[] pys = line.substring(eq + 1).split("\\|");
+        map.put(ch, pys);
+      }
+    } catch (IOException e) {
+      map.clear();
+    } finally {
+      if (null != reader) try { reader.close(); } catch (IOException e) {}
+    }
+    sHanziPinyin = map;
+  }
+
+  /** Visible for tests: inject a custom Hanzi-to-Pinyin table. */
+  public static synchronized void setHanziPinyinForTest(Map<Character, String[]> table) {
+    sHanziPinyin = table;
+  }
 
   /** Returns phrase texts whose key matches the composing Pinyin prefix. */
   public static List<String> match(List<String> phrases, String pinyin) {
@@ -39,14 +79,65 @@ public class PhraseCandidateMatcher {
     String normalized = pinyin.toLowerCase();
     for (String phrase : phrases) {
       if (null == phrase || phrase.length() == 0) continue;
-      String key = matchKey(phrase);
-      if (null == key) continue;
-      if (normalized.startsWith(key) || key.startsWith(normalized)) {
+      List<String> keys = matchKeys(phrase);
+      boolean matched = false;
+      for (String key : keys) {
+        if (normalized.startsWith(key) || key.startsWith(normalized)) {
+          matched = true;
+          break;
+        }
+      }
+      if (matched) {
         hits.add(phrase);
         if (hits.size() >= MAX_HITS) break;
       }
     }
     return hits;
+  }
+
+  /** Returns all trigger keys for a phrase (custom code or first 3 chars' Pinyin). */
+  public static List<String> matchKeys(String phrase) {
+    List<String> keys = new ArrayList<String>();
+    if (null == phrase) return keys;
+    int arrow = phrase.indexOf("->");
+    if (arrow > 0 && arrow <= 8) {
+      String code = phrase.substring(0, arrow).trim().toLowerCase();
+      if (isAsciiLetters(code) && code.length() >= 2) {
+        keys.add(code);
+        return keys;
+      }
+    }
+    Map<Character, String[]> table = sHanziPinyin;
+    if (null == table) {
+      String fallback = matchKey(phrase);
+      if (null != fallback) keys.add(fallback);
+      return keys;
+    }
+    // Build Pinyin prefix keys for the first up to 3 characters, supporting
+    // polyphonic readings by capped cartesian expansion (<= 8 combinations).
+    int len = Math.min(3, phrase.length());
+    List<String> partial = new ArrayList<String>();
+    partial.add("");
+    int total = 1;
+    for (int i = 0; i < len; i++) {
+      char c = phrase.charAt(i);
+      String[] pys = table.get(c);
+      if (null == pys || pys.length == 0) break;
+      List<String> next = new ArrayList<String>();
+      for (String prefix : partial) {
+        for (String py : pys) {
+          if (total >= 8) break;
+          next.add(prefix + py);
+          total++;
+        }
+        if (total >= 8) break;
+      }
+      partial = next;
+      for (String key : partial) {
+        if (key.length() >= 2 && !keys.contains(key)) keys.add(key);
+      }
+    }
+    return keys;
   }
 
   /**
