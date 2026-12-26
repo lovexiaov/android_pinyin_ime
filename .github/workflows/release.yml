@@ -8,7 +8,8 @@ name: Release APK
 #   KEY_ALIAS          keyAlias
 #   KEY_PASSWORD       keyPassword
 #
-# 版本号直接从 tag 取：v1.2.3 → versionName=1.2.3、versionCode=10203。
+# 版本号直接从 tag 取：v1.2.3 → versionName=1.2.3、versionCode=10203；
+# 预发布后缀也会保留：v1.2.1-alpha → versionName=1.2.1-alpha、versionCode=10201。
 # 例如 v1.0.0 对应 versionCode=10000。
 
 on:
@@ -54,12 +55,13 @@ jobs:
         env:
           TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
-          if [[ ! "$TAG" =~ ^v[0-9]+(\.[0-9]+){1,2}$ ]]; then
-            echo "::error::tag 必须是 v主版本.次版本[.修订号]，例如 v1.0.0；当前为 $TAG"
+          if [[ ! "$TAG" =~ ^v[0-9]+(\.[0-9]+){1,2}(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag 必须是 v主版本.次版本[.修订号][-预发布]，例如 v1.0.0 / v1.2.1-alpha；当前为 $TAG"
             exit 1
           fi
           version_name="${TAG#v}"
-          IFS=. read -r major minor patch <<< "$version_name"
+          base_version="${version_name%%-*}"
+          IFS=. read -r major minor patch <<< "$base_version"
           patch="${patch:-0}"
           version_code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
