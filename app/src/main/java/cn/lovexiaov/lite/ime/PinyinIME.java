@@ -1575,15 +1575,19 @@ public class PinyinIME extends InputMethodService {
     removePhraseCandidates();
     if (null == mDecInfo || ImeState.STATE_IDLE == mImeState
         || ImeState.STATE_PREDICT == mImeState
-        || ImeState.STATE_APP_COMPLETION == mImeState
-        || mDecInfo.mCandidatesList.isEmpty()) return;
+        || ImeState.STATE_APP_COMPLETION == mImeState) return;
+    // Use the raw typed surface so quick codes like "r1234" (not valid Pinyin)
+    // are still matched. The decoded composing string is only used for
+    // phrase/Pinyin hits when the decoder actually produced candidates.
+    String raw = mDecInfo.getOriginalSplStr().toString();
     String composing = mDecInfo.getComposingStr();
-    if (null == composing || composing.length() < 2) return;
+    if (raw.length() < 2) return;
     List<String> hits = new java.util.ArrayList<String>();
-    String quick = QuickRuleTranslator.translate(composing);
+    String quick = QuickRuleTranslator.translate(raw);
     if (null != quick) hits.add(quick);
+    String phraseKey = composing != null && composing.length() > 0 ? composing : raw;
     hits.addAll(PhraseCandidateMatcher.match(
-        PhraseStore.getInstance(this).getPhrases(), composing));
+        PhraseStore.getInstance(this).getPhrases(), phraseKey));
     if (hits.isEmpty()) return;
     int limit = Math.min(hits.size(), PhraseCandidateMatcher.MAX_HITS);
     for (int i = limit - 1; i >= 0; i--) {
