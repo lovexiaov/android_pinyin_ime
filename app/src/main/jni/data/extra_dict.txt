@@ -131,3 +131,117 @@
 繁 300 1 fan
 圖 400 1 tu
 館 500 1 guan
+
+# --- Modern / tech / everyday lexicon (2026-12-26) ------------------------
+大模型 800 0 da mo xing
+人工智能大模型 600 0 ren gong zhi neng da mo xing
+生成式人工智能 500 0 sheng cheng shi ren gong zhi neng
+多模态 400 0 duo mo tai
+提示词 400 0 ti shi ci
+向量数据库 300 0 xiang liang shu ju ku
+开源模型 400 0 kai yuan mo xing
+推理速度 300 0 tui li su du
+微调 400 0 wei tiao
+对齐 500 0 dui qi
+拉齐 350 0 la qi
+闭环 450 0 bi huan
+赋能 350 0 fu neng
+抓手 300 0 zhua shou
+颗粒度 300 0 ke li du
+底层逻辑 350 0 di ceng luo ji
+复盘 500 0 fu pan
+沉淀 400 0 chen dian
+赛道 450 0 sai dao
+风口 400 0 feng kou
+灰度 350 0 hui du
+回滚 350 0 hui gun
+压测 350 0 ya ce
+限流 350 0 xian liu
+熔断 350 0 rong duan
+降级 350 0 jiang ji
+幂等 300 0 mi deng
+分片 300 0 fen pian
+微服务 450 0 wei fu wu
+容器 450 0 rong qi
+镜像 400 0 jing xiang
+协程 350 0 xie cheng
+解释器 300 0 jie shi qi
+集成测试 350 0 ji cheng ce shi
+回归测试 350 0 hui gui ce shi
+单元测试 350 0 dan yuan ce shi
+鉴权 350 0 jian quan
+哈希 350 0 ha xi
+越权 350 0 yue quan
+脱敏 350 0 tuo min
+容灾 350 0 rong zai
+可观测性 300 0 ke guan ce xing
+链路追踪 300 0 lian lu zhui zong
+小红书 500 0 xiao hong shu
+哔哩哔哩 450 0 bi li bi li
+知乎 450 0 zhi hu
+钉钉 450 0 ding ding
+飞书 450 0 fei shu
+鸿蒙 600 0 hong meng
+安卓 600 0 an zhuo
+特斯拉 450 0 te si la
+英伟达 450 0 ying wei da
+字节跳动 450 0 zi jie tiao dong
+折叠屏 400 0 zhe die ping
+全面屏 400 0 quan mian ping
+快充 450 0 kuai chong
+无线充电 400 0 wu xian chong dian
+智驾 500 0 zhi jia
+辅助驾驶 450 0 fu zhu jia shi
+车道保持 350 0 che dao bao chi
+自动泊车 400 0 zi dong bo che
+激光雷达 400 0 ji guang lei da
+毫米波雷达 350 0 hao mi bo lei da
+抬头显示 350 0 tai tou xian shi
+车机 400 0 che ji
+中控屏 350 0 zhong kong ping
+混动 450 0 hun dong
+纯电 450 0 chun dian
+增程 400 0 zeng cheng
+续航里程 400 0 xu hang li cheng
+电池衰减 350 0 dian chi shuai jian
+换电站 350 0 huan dian zhan
+碳中和 450 0 tan zhong he
+碳达峰 400 0 tan da feng
+碳足迹 350 0 tan zu ji
+新能源 500 0 xin neng yuan
+拿铁 400 0 na tie
+美式 400 0 mei shi
+燕麦奶 350 0 yan mai nai
+普拉提 350 0 pu la ti
+露营 450 0 lu ying
+徒步 450 0 tu bu
+骑行 450 0 qi xing
+滑雪 400 0 hua xue
+松弛感 400 0 song chi gan
+情绪价值 400 0 qing xu jia zhi
+氛围感 400 0 fen wei gan
+多巴胺 400 0 duo ba an
+美拉德 350 0 mei la de
+电子榨菜 350 0 dian zi zha cai
+显眼包 350 0 xian yan bao
+搭子 450 0 da zi
+内卷 450 0 nei juan
+躺平 450 0 tang ping
+破防 400 0 po fang
+种草 400 0 zhong cao
+拔草 350 0 ba cao
+团建 400 0 tuan jian
+简历 450 0 jian li
+面试 450 0 mian shi
+入职 450 0 ru zhi
+转正 400 0 zhuan zheng
+调休 400 0 tiao xiu
+年假 400 0 nian jia
+绩效 400 0 ji xiao
+短视频 500 0 duan shi pin
+博主 450 0 bo zhu
+热搜 450 0 re sou
+直播带货 450 0 zhi bo dai huo
+二维码 500 0 er wei ma
+扫码 450 0 sao ma
+手机支付 400 0 shou ji zhi fu
