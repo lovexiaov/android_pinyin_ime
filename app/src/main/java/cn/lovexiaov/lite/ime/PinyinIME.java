@@ -1363,20 +1363,6 @@ public class PinyinIME extends InputMethodService {
     }
   }
 
-  @Override public void onComputeInsets(Insets outInsets) {
-    super.onComputeInsets(outInsets);
-    // Keep touchable content (keyboard/tool panel) above the system gesture
-    // navigation bar on Android 10+ edge-to-edge devices. Without this, the
-    // bottom key row and the IME switcher button can overlap the nav bar.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && null != mInputRoot) {
-      outInsets.contentTopInsets = outInsets.visibleTopInsets;
-      outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_CONTENT;
-      int bottom = mInputRoot.getHeight();
-      outInsets.touchableRegion.set(0, outInsets.contentTopInsets,
-          mInputRoot.getWidth(), Math.max(outInsets.contentTopInsets, bottom));
-    }
-  }
-
   /**
    * Used for HKB with no keyboard view.
    */
