@@ -1694,7 +1694,6 @@ public class PinyinIME extends InputMethodService {
       mToolPanel = new ToolPanel(this);
       mInputRoot.addView(mToolPanel.getView(), new FrameLayout.LayoutParams(
           LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-      applyBottomInsetPadding(mToolPanel.getView());
     }
     if (null != mSkbContainer) mSkbContainer.dismissPopups();
 
@@ -2059,6 +2058,15 @@ public class PinyinIME extends InputMethodService {
           bottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
         } else {
           bottom = insets.getSystemWindowInsetBottom();
+        }
+        // IME windows use FLAG_LAYOUT_IN_SCREEN and explicitly exclude the
+        // bottom side from fitInsetsSides, so some Android 15 devices report
+        // navigationBars().bottom == 0 even though the system gesture bar /
+        // IME switcher is drawn over the bottom of the IME window. Fall back
+        // to the platform navigation_bar_height in that case.
+        if (bottom <= 0) {
+          int resId = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+          bottom = resId > 0 ? getResources().getDimensionPixelSize(resId) : 0;
         }
         int target = baseBottom + bottom;
         if (v.getPaddingBottom() != target) {
