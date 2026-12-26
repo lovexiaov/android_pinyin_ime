@@ -261,3 +261,25 @@ Grammarly 的工程博客提出用**状态驱动架构（state-driven / MVI）**
 19. [AOSP PinyinIME: matrixsearch.cpp](https://android.googlesource.com/platform/packages/inputmethods/PinyinIME/+/7898d76cc005bbe1c5893a9f57439561e0771cc8/PinyinIME/jni/share/matrixsearch.cpp)
 20. [How Grammarly Built a Native Keyboard for Android](https://www.grammarly.com/blog/engineering/how-grammarly-built-a-native-keyboard-for-android/)
 21. [Android Custom IME: InputMethodService, Process Isolation, and Candidates](https://xckevin.com/en/blog/android-custom-ime-inputmethodservice/)
+
+---
+
+## 8. 实施状态回填（2026-12-26）
+
+调研报告 7.2 路线图中的项目已按「完成一项、验证一项、提交一项」逐项落地：
+
+| 报告条目 | 状态 | 提交 / 说明 |
+| --- | --- | --- |
+| P0-1 用户词库原子写盘/恢复/上限、PhraseStore 修复 | 已具备 | 既有提交 `6e64bb7` 已实现，经核查 |
+| P0-2 候选条微信化、工具入口、空闲自动收起 | 已完成 | `1d1a880` |
+| P0-3 回归测试 | 已完成 | `1d1a880` + 后续各单项提交；单元测试 13 项全过 |
+| P1-4 拼写容错（等长倒置 + 相邻键替换） | 已完成 | `1d1a880`；39 组常用拼音 Top-1 回归 0 差异，原生增量搜索 19µs 均值 |
+| P1-5 词库增量治理（现代词 175 条） | 已完成 | `7b33d27`；多音字逐条精校仍待后续 |
+| P1-6 候选长按置顶/删除 | 已完成 | `1d1a880` |
+| P1-7 手势气泡、空格提示、设置分组卡片/模糊音二级页 | 已完成 | `1d1a880`, `07f49e7`, `8a55923` |
+| P2-8 数字上标、确认底行顺序、工具面板同高 | 已完成 | `1d1a880`, `73de6c1` |
+| P2-9 常用语接入候选（自定义码 + 前 3 字拼音） | 已完成 | `1d1a880`, `77f1128` |
+| P2-10 脏区域重绘 / 冷启动优化 | 未做 | 已建延迟基线（19µs 均值 / 231µs 峰值），优先级低 |
+| P3-11 用户词库导出/导入 | 已完成 | `0c60521`；修复 AOSP syncs_ 队列 bug，真机导出/导入全链路验证 |
+| P3-12 本地快捷规则（日期/时间/金额） | 已完成 | `0c60521`, `d8a2875` |
+| P3-13 明确不做云输入/AI/跨端/广告 | 已遵守 | 全程零网络请求、零危险权限 |
