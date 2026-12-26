@@ -20,8 +20,8 @@ import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Environment;
 import java.io.ByteArrayOutputStream;
@@ -29,7 +29,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -92,8 +91,10 @@ public class SettingsActivity extends PreferenceActivity
         (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_vibrate_key));
     mPredictionPref =
         (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_prediction_key));
-    mFuzzyEnabledPref =
-        (CheckBoxPreference) prefSet.findPreference(getString(R.string.setting_fuzzy_enabled));
+    PreferenceScreen fuzzyScreen =
+        (PreferenceScreen) prefSet.findPreference(getString(R.string.setting_fuzzy_screen_key));
+    mFuzzyEnabledPref = fuzzyScreen == null ? null :
+        (CheckBoxPreference) fuzzyScreen.findPreference(getString(R.string.setting_fuzzy_enabled));
     mKeyboardHeightPref =
         (ListPreference) prefSet.findPreference(getString(R.string.setting_keyboard_height_key));
     mOneHandedPref =
@@ -397,10 +398,13 @@ public class SettingsActivity extends PreferenceActivity
   }
 
   private void updateFuzzyRulePrefsEnabled(boolean enabled) {
-    PreferenceScreen prefSet = getPreferenceScreen();
-    if (null == prefSet) return;
+    PreferenceScreen root = getPreferenceScreen();
+    if (null == root) return;
+    PreferenceScreen fuzzyScreen =
+        (PreferenceScreen) root.findPreference(getString(R.string.setting_fuzzy_screen_key));
+    if (null == fuzzyScreen) return;
     for (int keyRes : FUZZY_RULE_KEYS) {
-      Preference pref = prefSet.findPreference(getString(keyRes));
+      Preference pref = fuzzyScreen.findPreference(getString(keyRes));
       if (null != pref) pref.setEnabled(enabled);
     }
   }

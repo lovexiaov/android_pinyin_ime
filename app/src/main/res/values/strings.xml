@@ -59,6 +59,16 @@
     <string name="setting_one_handed_summary">缩窄键盘并靠向一侧，方便单手输入</string>
 
     <string name="setting_input_category">输入</string>
+    <string name="setting_feel_category">输入手感</string>
+    <string name="setting_habit_category">输入习惯</string>
+    <string name="setting_habit_category_more">更多习惯</string>
+    <string name="setting_fuzzy_screen_key">setting_fuzzy_screen</string>
+    <string name="setting_fuzzy_screen_summary">9 组规则 + 拼写容错，按需调教</string>
+    <string name="setting_fuzzy_rules_title">方言 / 发音规则</string>
+    <string name="setting_about_category">关于</string>
+    <string name="setting_about_key">setting_about</string>
+    <string name="setting_about_title">IMELite</string>
+    <string name="setting_about_summary">纯离线 · 无联网 · 无云同步 · 无广告</string>
     <string name="setting_keyboard_height_key">setting_keyboard_height</string>
     <string name="setting_keyboard_height_title">键盘高度</string>
     <string name="setting_digit_superscript_key">setting_digit_superscript</string>
