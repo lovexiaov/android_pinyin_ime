@@ -269,7 +269,8 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
 
   public void updateInputMode() {
     int skbLayout = mInputModeSwitcher.getSkbLayout();
-    if (mSkbLayout != skbLayout) {
+    if (mSkbLayout != skbLayout || null == mMajorView
+        || null == mMajorView.getSoftKeyboard()) {
       mSkbLayout = skbLayout;
       updateSkbLayout();
     }
@@ -326,7 +327,11 @@ public class SkbContainer extends RelativeLayout implements OnTouchListener {
       return;
     }
     mMajorView.setBalloonHint(mBalloonOnKey, mBalloonPopup, false);
+    mMajorView.setVisibility(View.VISIBLE);
+    mMajorView.requestLayout();
     mMajorView.invalidate();
+    requestLayout();
+    invalidate();
   }
 
   /** Rebuilds the keyboard after a layout-affecting setting changed. */

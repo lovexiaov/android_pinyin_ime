@@ -1371,7 +1371,7 @@ public class PinyinIME extends InputMethodService {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && null != mInputRoot) {
       outInsets.contentTopInsets = outInsets.visibleTopInsets;
       outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_CONTENT;
-      int bottom = mInputRoot.getHeight() - mInputRoot.getPaddingBottom();
+      int bottom = mInputRoot.getHeight();
       outInsets.touchableRegion.set(0, outInsets.contentTopInsets,
           mInputRoot.getWidth(), Math.max(outInsets.contentTopInsets, bottom));
     }
