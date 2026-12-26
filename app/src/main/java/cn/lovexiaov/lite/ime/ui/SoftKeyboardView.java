@@ -131,6 +131,11 @@ public class SoftKeyboardView extends View {
    * future use.
    */
   private Rect mDirtyRect = new Rect();
+  // Android may deliver a full invalidate() through invalidate(Rect) covering
+  // the whole view (layout, IME mode switch, window animation). Clipping to a
+  // key rect in those cases blanks the keyboard. Partial redraw is disabled
+  // until we can distinguish key-only invalidation reliably.
+  private static final boolean ENABLE_PARTIAL_REDRAW = false;
   private boolean mDirtyRectNeedsFullRedraw = true;
 
   private Paint mPaint;
@@ -441,22 +446,6 @@ public class SoftKeyboardView extends View {
     }
   }
 
-  @Override public void invalidate() {
-    mDirtyRect.setEmpty();
-    mDirtyRectNeedsFullRedraw = true;
-    super.invalidate();
-  }
-
-  @Override public void invalidate(Rect dirty) {
-    mDirtyRect.union(dirty);
-    mDirtyRectNeedsFullRedraw = false;
-    super.invalidate(dirty);
-  }
-
-  @Override public void invalidate(int l, int t, int r, int b) {
-    invalidate(new Rect(l, t, r, b));
-  }
-
   public void dimSoftKeyboard(boolean dimSkb) {
     mDimSkb = dimSkb;
     invalidate();
@@ -473,11 +462,12 @@ public class SoftKeyboardView extends View {
     // Any full invalidate() (layout, dim, mode switch) clears the dirty rect
     // and must redraw the entire keyboard; otherwise stale key regions remain.
     Rect dirty = new Rect(mDirtyRect);
-    boolean partial = !dirty.isEmpty() && !mDirtyRectNeedsFullRedraw;
+    boolean partial = ENABLE_PARTIAL_REDRAW && !dirty.isEmpty()
+        && !mDirtyRectNeedsFullRedraw;
     canvas.save();
+    canvas.translate(mPaddingLeft, mPaddingTop);
     if (partial) {
-      canvas.clipRect(dirty.left + mPaddingLeft, dirty.top + mPaddingTop,
-          dirty.right + mPaddingLeft, dirty.bottom + mPaddingTop);
+      canvas.clipRect(dirty);
     }
 
     int rowNum = mSoftKeyboard.getRowNum();
@@ -503,8 +493,7 @@ public class SoftKeyboardView extends View {
 
     if (mDimSkb) {
       mPaint.setColor(0xa0000000);
-      canvas.drawRect(-mPaddingLeft, -mPaddingTop,
-          getWidth() - mPaddingLeft, getHeight() - mPaddingTop, mPaint);
+      canvas.drawRect(0, 0, getWidth(), getHeight(), mPaint);
     }
 
     canvas.restore();
