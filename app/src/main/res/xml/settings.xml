@@ -115,7 +115,7 @@
           android:title="@string/setting_typo_tolerance_title"
           android:summary="@string/setting_typo_tolerance_summary"
           android:persistent="true"
-          android:defaultValue="true"/>
+          android:defaultValue="false"/>
 
         <PreferenceCategory android:title="@string/setting_fuzzy_rules_title">
           <CheckBoxPreference

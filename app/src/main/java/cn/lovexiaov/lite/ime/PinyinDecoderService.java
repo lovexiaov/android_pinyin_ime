@@ -137,7 +137,7 @@ public class PinyinDecoderService extends Service {
     int mask = 0;
     // Spelling typo tolerance is independent of the dialect fuzzy-Pinyin
     // master switch, so it stays active even when fuzzy rules are off.
-    if (prefs.getBoolean(context.getString(R.string.setting_typo_tolerance), true)) {
+    if (prefs.getBoolean(context.getString(R.string.setting_typo_tolerance), false)) {
       mask |= FUZZY_TYPO_TOLERANCE;
     }
     if (!prefs.getBoolean(context.getString(R.string.setting_fuzzy_enabled), true)) {
