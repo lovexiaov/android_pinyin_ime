@@ -21,6 +21,15 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.ActivityNotFoundException;
+import android.net.Uri;
+import android.os.Environment;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -108,6 +117,12 @@ public class SettingsActivity extends PreferenceActivity
     if (null != clearPhrases) clearPhrases.setOnPreferenceClickListener(this);
     Preference clearLearning = prefSet.findPreference(
         getString(R.string.setting_clear_learning_key));
+    Preference exportUserDict = prefSet.findPreference(
+        getString(R.string.setting_export_userdict_key));
+    if (null != exportUserDict) exportUserDict.setOnPreferenceClickListener(this);
+    Preference importUserDict = prefSet.findPreference(
+        getString(R.string.setting_import_userdict_key));
+    if (null != importUserDict) importUserDict.setOnPreferenceClickListener(this);
     if (null != clearLearning) clearLearning.setOnPreferenceClickListener(this);
 
     Settings.getInstance(PreferenceManager.getDefaultSharedPreferences(getApplicationContext()));
@@ -173,6 +188,14 @@ public class SettingsActivity extends PreferenceActivity
       });
       return true;
     }
+    if (key.equals(getString(R.string.setting_export_userdict_key))) {
+      exportUserDict();
+      return true;
+    }
+    if (key.equals(getString(R.string.setting_import_userdict_key))) {
+      importUserDict();
+      return true;
+    }
     if (key.equals(getString(R.string.setting_clear_learning_key))) {
       confirmClear(R.string.setting_clear_learning_message, new Runnable() {
         @Override public void run() {
@@ -196,6 +219,116 @@ public class SettingsActivity extends PreferenceActivity
             })
         .setNegativeButton(android.R.string.cancel, null)
         .show();
+  }
+
+  private static final int REQUEST_IMPORT_USERDICT = 4321;
+
+  private void withDecoder(DecoderAction action) {
+    Intent intent = new Intent(this, PinyinDecoderService.class);
+    final ServiceConnection connection = new ServiceConnection() {
+      @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+        try {
+          IPinyinDecoderService decoder = IPinyinDecoderService.Stub.asInterface(binder);
+          if (null != decoder) action.run(decoder);
+        } catch (RemoteException e) {
+          Log.w(TAG, "Decoder call failed", e);
+        } finally {
+          try { unbindService(this); } catch (IllegalArgumentException e) {}
+        }
+      }
+      @Override public void onServiceDisconnected(ComponentName name) {}
+    };
+    try {
+      bindService(intent, connection, Context.BIND_AUTO_CREATE);
+    } catch (SecurityException e) {
+      Log.w(TAG, "Unable to bind decoder service", e);
+    }
+  }
+
+  private interface DecoderAction {
+    void run(IPinyinDecoderService decoder) throws RemoteException;
+  }
+
+  private void exportUserDict() {
+    withDecoder(new DecoderAction() {
+      @Override public void run(IPinyinDecoderService decoder) throws RemoteException {
+        String content = decoder.exportUserDict();
+        if (null == content || content.length() == 0) {
+          Toast.makeText(SettingsActivity.this, R.string.setting_userdict_export_empty,
+              Toast.LENGTH_SHORT).show();
+          return;
+        }
+        try {
+          File dir = Environment.getExternalStoragePublicDirectory(
+              Environment.DIRECTORY_DOWNLOADS);
+          if (null == dir || (!dir.exists() && !dir.mkdirs())) {
+            dir = getExternalFilesDir(null);
+          }
+          if (null == dir) throw new IOException("No external files dir");
+          File out = new File(dir, "IMELite-userdict.txt");
+          FileOutputStream fos = new FileOutputStream(out, false);
+          try {
+            fos.write(content.getBytes("UTF-16LE"));
+          } finally {
+            fos.close();
+          }
+          Toast.makeText(SettingsActivity.this, R.string.setting_userdict_export_done,
+              Toast.LENGTH_SHORT).show();
+        } catch (IOException e) {
+          Log.w(TAG, "Unable to export user dictionary", e);
+          Toast.makeText(SettingsActivity.this, R.string.setting_userdict_export_failed,
+              Toast.LENGTH_SHORT).show();
+        }
+      }
+    });
+  }
+
+  private void importUserDict() {
+    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+    intent.setType("text/plain");
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    try {
+      startActivityForResult(Intent.createChooser(intent, getString(R.string.setting_import_userdict_title)),
+          REQUEST_IMPORT_USERDICT);
+    } catch (ActivityNotFoundException e) {
+      Toast.makeText(this, R.string.setting_userdict_import_failed, Toast.LENGTH_SHORT).show();
+    }
+  }
+
+  @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (REQUEST_IMPORT_USERDICT != requestCode || RESULT_OK != resultCode
+        || null == data || null == data.getData()) return;
+    final Uri uri = data.getData();
+    withDecoder(new DecoderAction() {
+      @Override public void run(IPinyinDecoderService decoder) throws RemoteException {
+        String content = null;
+        InputStream is = null;
+        try {
+          is = getContentResolver().openInputStream(uri);
+          if (null != is) {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            content = new String(bos.toByteArray(), "UTF-16LE");
+          }
+        } catch (Exception e) {
+          Log.w(TAG, "Unable to read user dictionary file", e);
+        } finally {
+          if (null != is) try { is.close(); } catch (IOException e) {}
+        }
+        if (null == content || content.trim().length() == 0) {
+          Toast.makeText(SettingsActivity.this, R.string.setting_userdict_import_empty,
+              Toast.LENGTH_SHORT).show();
+          return;
+        }
+        int added = decoder.importUserDict(content);
+        Toast.makeText(SettingsActivity.this,
+            getString(R.string.setting_userdict_import_done, added),
+            Toast.LENGTH_SHORT).show();
+      }
+    });
   }
 
   private void clearLearningData() {

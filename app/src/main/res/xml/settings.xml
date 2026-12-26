@@ -162,6 +162,16 @@
         android:title="@string/setting_clear_phrases_title"
         android:persistent="false"/>
       <Preference
+        android:key="@string/setting_export_userdict_key"
+        android:title="@string/setting_export_userdict_title"
+        android:summary="@string/setting_export_userdict_summary"
+        android:persistent="false"/>
+      <Preference
+        android:key="@string/setting_import_userdict_key"
+        android:title="@string/setting_import_userdict_title"
+        android:summary="@string/setting_import_userdict_summary"
+        android:persistent="false"/>
+      <Preference
         android:key="@string/setting_clear_learning_key"
         android:title="@string/setting_clear_learning_title"
         android:summary="@string/setting_clear_learning_summary"

@@ -1988,6 +1988,9 @@ LemmaIdType UserDict::put_lemma_no_sync(char16 lemma_str[], uint16 splids[],
   syncs_ = NULL;
   id = _put_lemma(lemma_str, splids, lemma_len, count, lmt);
   syncs_ = syncs_bak;
+#ifdef ___SYNC_ENABLED___
+  if (id != 0 && syncs_) queue_lemma_for_sync(id);
+#endif
   if (id == 0 && again == 0) {
     if ((dict_info_.limit_lemma_count > 0 &&
         dict_info_.lemma_count >= dict_info_.limit_lemma_count)
@@ -2074,8 +2077,12 @@ int UserDict::put_lemmas_no_sync_from_utf16le_string(char16 * lemmas, int len) {
     fr16_len = p - fr16;
     uint64 last_mod = utf16le_atoll(fr16, fr16_len);
 
-    put_lemma_no_sync(hz16, splid, splid_len, intf, last_mod);
-    newly_added++;
+    LemmaIdType lemma_id =
+        put_lemma_no_sync(hz16, splid, splid_len, intf, last_mod);
+    if (lemma_id != 0) {
+      queue_lemma_for_sync(lemma_id);
+      newly_added++;
+    }
 
     p++;
   }

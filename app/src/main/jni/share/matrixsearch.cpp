@@ -890,20 +890,25 @@ size_t MatrixSearch::choose(size_t cand_id) {
     lpi_total_ = 0;  // Clean all other candidates.
 
     // 1. It is the first choice
+#ifdef ___SYNC_ENABLED___
+    // Queue the full-sentence candidate for export/backup even when it is a
+    // system lemma; UserDict::put_lemma ignores duplicates transparently.
+    if (NULL != user_dict_ && fixed_hzs_ > 0) {
+      char16 word_str[kMaxLemmaSize + 1];
+      uint16 spl_ids[kMaxLemmaSize];
+      uint16 lemma_len = 0;
+      if (get_candidate_lemma_ids(0, word_str, spl_ids, &lemma_len, kMaxLemmaSize + 1)) {
+        static_cast<UserDict*>(user_dict_)->put_lemma_no_sync(
+            word_str, spl_ids, lemma_len, 1, static_cast<uint64>(time(NULL)));
+      }
+    }
+#endif
     if (1 == lma_id_num_) {
-      // 1.1. The first choice is not a sentence but a lemma
       if (is_user_lemma(lma_id_[0])) {
-        // 1.1.1. The first choice is a user lemma, notify the user dictionary
-        // that it is hit.
         if (NULL != user_dict_)
           user_dict_->update_lemma(lma_id_[0], 1, true);
-      } else {
-        // 1.1.2. do thing for a system lemma.
       }
     } else {
-      // 1.2. The first choice is a sentence.
-      // 1.2.1 Try to add the whole sentence to user dictionary, the whole
-      // sentence may be splitted into many items.
       if (NULL != user_dict_) {
         try_add_cand0_to_userdict();
       }

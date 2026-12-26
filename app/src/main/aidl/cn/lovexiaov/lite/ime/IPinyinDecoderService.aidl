@@ -49,6 +49,8 @@ interface IPinyinDecoderService {
     void syncClearLastGot();
     int imSyncGetCapacity();
     boolean clearUserDict();
+    String exportUserDict();
+    int importUserDict(String data);
     boolean imPinCandidateLemma(int candId);
     boolean imRemoveCandidateLemma(int candId);
 }

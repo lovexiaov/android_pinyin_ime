@@ -115,6 +115,18 @@
     <string name="setting_clear_learning_message">确定清空词库学习数据？之后选词会从默认词频重新开始积累。</string>
     <string name="setting_clear_learning_done">已清空词库学习数据</string>
     <string name="setting_clear_learning_failed">清空失败，请重试</string>
+    <string name="setting_export_userdict_key">setting_export_userdict</string>
+    <string name="setting_export_userdict_title">导出个人词库</string>
+    <string name="setting_export_userdict_summary">把自造词与选词学习记录导出为可读文本，便于备份</string>
+    <string name="setting_import_userdict_key">setting_import_userdict</string>
+    <string name="setting_import_userdict_title">导入个人词库</string>
+    <string name="setting_import_userdict_summary">从备份文本恢复自造词与选词记录（合并，不覆盖）</string>
+    <string name="setting_userdict_export_done">已导出个人词库到下载目录</string>
+    <string name="setting_userdict_export_empty">暂无可导出的个人词条</string>
+    <string name="setting_userdict_export_failed">导出失败，请重试</string>
+    <string name="setting_userdict_import_done">已导入 %1$d 条个人词条</string>
+    <string name="setting_userdict_import_empty">未选择文件或文件为空</string>
+    <string name="setting_userdict_import_failed">导入失败，请检查备份文件格式</string>
     <string name="setting_clear_ok">清空</string>
 
     <string name="inputMethod">输入法</string>

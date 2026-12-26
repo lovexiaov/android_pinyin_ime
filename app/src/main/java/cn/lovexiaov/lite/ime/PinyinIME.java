@@ -1579,8 +1579,11 @@ public class PinyinIME extends InputMethodService {
         || mDecInfo.mCandidatesList.isEmpty()) return;
     String composing = mDecInfo.getComposingStr();
     if (null == composing || composing.length() < 2) return;
-    List<String> hits = PhraseCandidateMatcher.match(
-        PhraseStore.getInstance(this).getPhrases(), composing);
+    List<String> hits = new java.util.ArrayList<String>();
+    String quick = QuickRuleTranslator.translate(composing);
+    if (null != quick) hits.add(quick);
+    hits.addAll(PhraseCandidateMatcher.match(
+        PhraseStore.getInstance(this).getPhrases(), composing));
     if (hits.isEmpty()) return;
     int limit = Math.min(hits.size(), PhraseCandidateMatcher.MAX_HITS);
     for (int i = limit - 1; i >= 0; i--) {

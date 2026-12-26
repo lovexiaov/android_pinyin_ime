@@ -411,6 +411,40 @@ public class PinyinDecoderService extends Service {
       return nativeImRemoveCandidateLemma(candId);
     }
 
+    /** Exports learned lemmas as UTF-16 sync records ("pinyin,word,freq,lmt;"). */
+    @Override public String exportUserDict() {
+      if (!syncBegin()) return null;
+      StringBuilder out = new StringBuilder();
+      try {
+        String chunk;
+        while (null != (chunk = syncGetLemmas())) {
+          if (chunk.length() == 0) break;
+          out.append(chunk);
+          int count = syncGetLastCount();
+          if (count <= 0) break;
+          syncClearLastGot();
+        }
+      } finally {
+        syncFinish();
+      }
+      return out.toString();
+    }
+
+    /** Imports UTF-16 sync records; returns the number of newly added lemmas. */
+    @Override public int importUserDict(String data) {
+      if (null == data || data.length() == 0) return 0;
+      if (!syncBegin()) return 0;
+      int added = 0;
+      try {
+        // put_lemmas expects records separated by ';', terminated with a final ';'.
+        String normalized = data.endsWith(";") ? data : data + ";";
+        added = nativeSyncPutLemmas(normalized);
+      } finally {
+        syncFinish();
+      }
+      return added;
+    }
+
     public boolean clearUserDict() {
       if (!sNativeLoaded) return false;
       boolean cleared = nativeImClearUserDict();
