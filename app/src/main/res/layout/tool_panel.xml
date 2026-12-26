@@ -29,7 +29,7 @@
         <TextView
             android:id="@+id/tool_tab_clipboard"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginLeft="4dp"
             android:layout_marginStart="4dp"
@@ -46,7 +46,7 @@
         <TextView
             android:id="@+id/tool_tab_phrases"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginLeft="4dp"
             android:layout_marginStart="4dp"
@@ -63,7 +63,7 @@
         <TextView
             android:id="@+id/tool_tab_emoji"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginLeft="4dp"
             android:layout_marginStart="4dp"
@@ -80,7 +80,7 @@
         <TextView
             android:id="@+id/tool_tab_edit"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginLeft="4dp"
             android:layout_marginStart="4dp"
