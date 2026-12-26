@@ -448,12 +448,22 @@ public class SoftKeyboardView extends View {
   @Override protected void onDraw(Canvas canvas) {
     if (null == mSoftKeyboard) return;
 
-    canvas.translate(mPaddingLeft, mPaddingTop);
-
     Environment env = Environment.getInstance();
     mNormalKeyTextSize = env.getKeyTextSize(false);
     mFunctionKeyTextSize = env.getKeyTextSize(true);
-    // Draw the last soft keyboard
+
+    // Partial redraw: when only key press/unpress dirty regions were
+    // invalidated, clip to those keys instead of redrawing all ~30 keys.
+    Rect dirty = new Rect(mDirtyRect);
+    boolean partial = !dirty.isEmpty();
+    if (partial) {
+      dirty.offset(mPaddingLeft, mPaddingTop);
+      canvas.save();
+      canvas.clipRect(dirty);
+    } else {
+      canvas.translate(mPaddingLeft, mPaddingTop);
+    }
+
     int rowNum = mSoftKeyboard.getRowNum();
     int keyXMargin = mSoftKeyboard.getKeyXMargin();
     int keyYMargin = mSoftKeyboard.getKeyYMargin();
@@ -464,6 +474,8 @@ public class SoftKeyboardView extends View {
       int keyNum = softKeys.size();
       for (int i = 0; i < keyNum; i++) {
         SoftKey softKey = softKeys.get(i);
+        if (partial && !dirty.intersects(softKey.mLeft, softKey.mTop,
+            softKey.mRight, softKey.mBottom)) continue;
         if (SoftKeyType.KEYTYPE_ID_NORMAL_KEY == softKey.mKeyType.mKeyTypeId) {
           mPaint.setTextSize(mNormalKeyTextSize);
         } else {
@@ -478,6 +490,7 @@ public class SoftKeyboardView extends View {
       canvas.drawRect(0, 0, getWidth(), getHeight(), mPaint);
     }
 
+    if (partial) canvas.restore();
     mDirtyRect.setEmpty();
   }
 
