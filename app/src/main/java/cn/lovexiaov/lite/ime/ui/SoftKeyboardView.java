@@ -452,7 +452,17 @@ public class SoftKeyboardView extends View {
   }
 
   @Override protected void onDraw(Canvas canvas) {
-    if (null == mSoftKeyboard) return;
+    if (null == mSoftKeyboard) {
+      // Never leave a blank KeyboardView when the keyboard has not been
+      // loaded yet or after a layout/state transition; paint the background
+      // so the IME degrades to a neutral strip instead of an empty screen.
+      Drawable bg = getBackground();
+      if (null != bg) {
+        bg.setBounds(0, 0, getWidth(), getHeight());
+        bg.draw(canvas);
+      }
+      return;
+    }
 
     Environment env = Environment.getInstance();
     mNormalKeyTextSize = env.getKeyTextSize(false);
