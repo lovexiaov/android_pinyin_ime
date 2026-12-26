@@ -124,20 +124,6 @@ public class SoftKeyboardView extends View {
   /** Vibration pattern for key press. */
   protected long[] mVibratePattern = new long[] { 1, 20 };
 
-  /**
-   * The dirty rectangle used to mark the area to re-draw during key press and
-   * release. Currently, whenever we can invalidate(Rect), view will call
-   * onDraw() and we MUST draw the whole view. This dirty information is for
-   * future use.
-   */
-  private Rect mDirtyRect = new Rect();
-  // Android may deliver a full invalidate() through invalidate(Rect) covering
-  // the whole view (layout, IME mode switch, window animation). Clipping to a
-  // key rect in those cases blanks the keyboard. Partial redraw is disabled
-  // until we can distinguish key-only invalidation reliably.
-  private static final boolean ENABLE_PARTIAL_REDRAW = false;
-  private boolean mDirtyRectNeedsFullRedraw = true;
-
   private Paint mPaint;
   private FontMetricsInt mFmi;
   private boolean mDimSkb;
@@ -225,11 +211,7 @@ public class SoftKeyboardView extends View {
       mBalloonOnKey.delayedDismiss(balloonDelay);
     } else {
       if (null != mSoftKeyDown) {
-        if (mDirtyRect.isEmpty()) {
-          mDirtyRect.set(mSoftKeyDown.mLeft, mSoftKeyDown.mTop, mSoftKeyDown.mRight,
-              mSoftKeyDown.mBottom);
-        }
-        invalidate(mDirtyRect);
+        invalidate();
       } else {
         invalidate();
       }
@@ -303,9 +285,7 @@ public class SoftKeyboardView extends View {
       mHintLocationToSkbContainer[1] += mOffsetToSkbContainer[1];
       showBalloon(mBalloonOnKey, mHintLocationToSkbContainer, movePress);
     } else {
-      mDirtyRect.union(mSoftKeyDown.mLeft, mSoftKeyDown.mTop, mSoftKeyDown.mRight,
-          mSoftKeyDown.mBottom);
-      invalidate(mDirtyRect);
+      invalidate();
     }
 
     // Prepare the popup balloon
@@ -351,9 +331,7 @@ public class SoftKeyboardView extends View {
     if (null != mBalloonOnKey) {
       mBalloonOnKey.delayedDismiss(BalloonHint.TIME_DELAY_DISMISS);
     } else {
-      mDirtyRect.union(mSoftKeyDown.mLeft, mSoftKeyDown.mTop, mSoftKeyDown.mRight,
-          mSoftKeyDown.mBottom);
-      invalidate(mDirtyRect);
+      invalidate();
     }
 
     if (SHOW_POPUP_BALLOON && null != mBalloonPopup && mSoftKeyDown.needBalloon()) {
@@ -376,9 +354,7 @@ public class SoftKeyboardView extends View {
         && vy < mSoftKeyboard.getSkbCoreHeight()) {
       SoftKey releaseKey = mSoftKeyboard.mapToKey(vx, vy);
       if (null != releaseKey && releaseKey != mSoftKeyDown) {
-        mDirtyRect.union(releaseKey.mLeft, releaseKey.mTop, releaseKey.mRight,
-            releaseKey.mBottom);
-        invalidate(mDirtyRect);
+        invalidate();
         return releaseKey;
       }
     }
@@ -400,8 +376,7 @@ public class SoftKeyboardView extends View {
     }
 
     // The current key needs to be updated.
-    mDirtyRect.union(mSoftKeyDown.mLeft, mSoftKeyDown.mTop, mSoftKeyDown.mRight,
-        mSoftKeyDown.mBottom);
+    
 
     if (mRepeatForLongPress) {
       if (mMovingNeverHidePopupBalloon) {
@@ -411,7 +386,7 @@ public class SoftKeyboardView extends View {
       if (null != mBalloonOnKey) {
         mBalloonOnKey.delayedDismiss(0);
       } else {
-        invalidate(mDirtyRect);
+        invalidate();
       }
 
       if (SHOW_POPUP_BALLOON && null != mBalloonPopup && mSoftKeyDown.needBalloon()) {
@@ -468,17 +443,8 @@ public class SoftKeyboardView extends View {
     mNormalKeyTextSize = env.getKeyTextSize(false);
     mFunctionKeyTextSize = env.getKeyTextSize(true);
 
-    // Partial redraw only when the dirty rect comes from a key press/unpress.
-    // Any full invalidate() (layout, dim, mode switch) clears the dirty rect
-    // and must redraw the entire keyboard; otherwise stale key regions remain.
-    Rect dirty = new Rect(mDirtyRect);
-    boolean partial = ENABLE_PARTIAL_REDRAW && !dirty.isEmpty()
-        && !mDirtyRectNeedsFullRedraw;
     canvas.save();
     canvas.translate(mPaddingLeft, mPaddingTop);
-    if (partial) {
-      canvas.clipRect(dirty);
-    }
 
     int rowNum = mSoftKeyboard.getRowNum();
     int keyXMargin = mSoftKeyboard.getKeyXMargin();
@@ -490,8 +456,6 @@ public class SoftKeyboardView extends View {
       int keyNum = softKeys.size();
       for (int i = 0; i < keyNum; i++) {
         SoftKey softKey = softKeys.get(i);
-        if (partial && !dirty.intersects(softKey.mLeft, softKey.mTop,
-            softKey.mRight, softKey.mBottom)) continue;
         if (SoftKeyType.KEYTYPE_ID_NORMAL_KEY == softKey.mKeyType.mKeyTypeId) {
           mPaint.setTextSize(mNormalKeyTextSize);
         } else {
@@ -507,8 +471,6 @@ public class SoftKeyboardView extends View {
     }
 
     canvas.restore();
-    mDirtyRect.setEmpty();
-    mDirtyRectNeedsFullRedraw = true;
   }
 
   private void drawSoftKey(Canvas canvas, SoftKey softKey, int keyXMargin, int keyYMargin) {
