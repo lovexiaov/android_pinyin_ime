@@ -1502,15 +1502,34 @@ public class PinyinIME extends InputMethodService {
     if (null == mDecInfo || choiceId < 0 || choiceId >= mDecInfo.mCandidatesList.size()) return;
     final String candidate = mDecInfo.getCandidate(choiceId);
     if (null == candidate || candidate.length() == 0) return;
+    // Rime-style "以词定字": for multi-character candidates offer to commit
+    // just the first or last character (useful for rare characters).
+    final boolean canPickChar = candidate.length() >= 2;
+    List<CharSequence> items = new ArrayList<CharSequence>();
+    if (canPickChar) {
+      items.add(getString(R.string.candidate_first_char,
+          String.valueOf(candidate.charAt(0))));
+      items.add(getString(R.string.candidate_last_char,
+          String.valueOf(candidate.charAt(candidate.length() - 1))));
+    }
+    final int base = items.size();
+    items.add(getString(R.string.candidate_pin_first));
+    items.add(getString(R.string.candidate_remove));
     AlertDialog.Builder builder = new AlertDialog.Builder(this);
     builder.setTitle(getString(R.string.candidate_pin_title) + "：" + candidate);
-    builder.setItems(new CharSequence[] {
-        getString(R.string.candidate_pin_first),
-        getString(R.string.candidate_remove) },
+    builder.setItems(items.toArray(new CharSequence[items.size()]),
         new DialogInterface.OnClickListener() {
           @Override public void onClick(DialogInterface dialog, int which) {
             dialog.dismiss();
-            if (0 == which) {
+            if (canPickChar && which == 0) {
+              mPhraseCandidateCount = 0;
+              commitResultText(String.valueOf(candidate.charAt(0)));
+              resetToIdleState(false);
+            } else if (canPickChar && which == 1) {
+              mPhraseCandidateCount = 0;
+              commitResultText(String.valueOf(candidate.charAt(candidate.length() - 1)));
+              resetToIdleState(false);
+            } else if (which - base == 0) {
               pinCandidate(choiceId);
             } else {
               removeCandidate(choiceId);

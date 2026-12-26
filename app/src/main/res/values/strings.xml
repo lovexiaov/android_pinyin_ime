@@ -149,6 +149,8 @@
     <string name="candidate_pin_title">候选操作</string>
     <string name="candidate_pin_first">置顶到首位</string>
     <string name="candidate_remove">删除词条</string>
+    <string name="candidate_first_char">取首字「%1$s」</string>
+    <string name="candidate_last_char">取尾字「%1$s」</string>
     <string name="hint_candidate_pinned">已置顶到首位</string>
     <string name="hint_candidate_removed">已删除词条</string>
     <string name="tool_back_to_keyboard">返回键盘</string>
