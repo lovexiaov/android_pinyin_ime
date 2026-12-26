@@ -131,6 +131,7 @@ public class SoftKeyboardView extends View {
    * future use.
    */
   private Rect mDirtyRect = new Rect();
+  private boolean mDirtyRectNeedsFullRedraw = true;
 
   private Paint mPaint;
   private FontMetricsInt mFmi;
@@ -440,6 +441,22 @@ public class SoftKeyboardView extends View {
     }
   }
 
+  @Override public void invalidate() {
+    mDirtyRect.setEmpty();
+    mDirtyRectNeedsFullRedraw = true;
+    super.invalidate();
+  }
+
+  @Override public void invalidate(Rect dirty) {
+    mDirtyRect.union(dirty);
+    mDirtyRectNeedsFullRedraw = false;
+    super.invalidate(dirty);
+  }
+
+  @Override public void invalidate(int l, int t, int r, int b) {
+    invalidate(new Rect(l, t, r, b));
+  }
+
   public void dimSoftKeyboard(boolean dimSkb) {
     mDimSkb = dimSkb;
     invalidate();
@@ -452,16 +469,15 @@ public class SoftKeyboardView extends View {
     mNormalKeyTextSize = env.getKeyTextSize(false);
     mFunctionKeyTextSize = env.getKeyTextSize(true);
 
-    // Partial redraw: when only key press/unpress dirty regions were
-    // invalidated, clip to those keys instead of redrawing all ~30 keys.
+    // Partial redraw only when the dirty rect comes from a key press/unpress.
+    // Any full invalidate() (layout, dim, mode switch) clears the dirty rect
+    // and must redraw the entire keyboard; otherwise stale key regions remain.
     Rect dirty = new Rect(mDirtyRect);
-    boolean partial = !dirty.isEmpty();
+    boolean partial = !dirty.isEmpty() && !mDirtyRectNeedsFullRedraw;
+    canvas.save();
     if (partial) {
-      dirty.offset(mPaddingLeft, mPaddingTop);
-      canvas.save();
-      canvas.clipRect(dirty);
-    } else {
-      canvas.translate(mPaddingLeft, mPaddingTop);
+      canvas.clipRect(dirty.left + mPaddingLeft, dirty.top + mPaddingTop,
+          dirty.right + mPaddingLeft, dirty.bottom + mPaddingTop);
     }
 
     int rowNum = mSoftKeyboard.getRowNum();
@@ -487,11 +503,13 @@ public class SoftKeyboardView extends View {
 
     if (mDimSkb) {
       mPaint.setColor(0xa0000000);
-      canvas.drawRect(0, 0, getWidth(), getHeight(), mPaint);
+      canvas.drawRect(-mPaddingLeft, -mPaddingTop,
+          getWidth() - mPaddingLeft, getHeight() - mPaddingTop, mPaint);
     }
 
-    if (partial) canvas.restore();
+    canvas.restore();
     mDirtyRect.setEmpty();
+    mDirtyRectNeedsFullRedraw = true;
   }
 
   private void drawSoftKey(Canvas canvas, SoftKey softKey, int keyXMargin, int keyYMargin) {
